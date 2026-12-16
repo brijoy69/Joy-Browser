@@ -1,0 +1,408 @@
+﻿JOY BROWSER — RUST HYBRID ENGINE ARCHITECTURE
+
+Patch ID: JB-RUST-CORE-001
+Architecture: Rust + Chromium Hybrid
+Target Rust Contribution: 50%
+Platform: Android
+Primary Engine: Chromium Stable
+Native Core: Rust
+
+---
+
+1. ARCHITECTURE OBJECTIVE
+
+Mengintegrasikan Rust sebagai fondasi utama sistem internal Joy Browser.
+
+Pembagian tanggung jawab:
+
+- Chromium: Web rendering dan browser engine.
+- Rust: Core logic, security, networking orchestration, downloads, storage management, diagnostics.
+- Kotlin/Java: Android lifecycle, native APIs, permissions, notifications, platform integration.
+- UI: Existing Joy Browser interface.
+
+Rust tidak menggantikan Blink atau V8. Rust menjadi lapisan native intelligence dan orchestration di sekitar Chromium.
+
+2. TARGET CODEBASE DISTRIBUTION
+
+Target kontribusi berdasarkan tanggung jawab modul:
+
+Technology| Target Contribution
+Rust| 50%
+Kotlin / Java| 20%
+Chromium / WebView integration| 20%
+UI / Other| 10%
+
+Persentase ini merupakan target arsitektur, bukan jaminan bahwa 50% seluruh source Chromium akan ditulis ulang dengan Rust.
+
+3. RUST CORE MODULES
+
+Gunakan workspace Cargo dengan struktur modular.
+
+joy-browser/
+├── android/
+│   ├── app/
+│   └── platform/
+│
+├── rust/
+│   ├── Cargo.toml
+│   └── crates/
+│       ├── joy-core/
+│       ├── joy-security/
+│       ├── joy-network/
+│       ├── joy-download/
+│       ├── joy-storage/
+│       ├── joy-tabs/
+│       ├── joy-performance/
+│       ├── joy-diagnostics/
+│       ├── joy-devtools/
+│       ├── joy-firebase/
+│       └── joy-ffi/
+│
+├── chromium/
+│   └── integration/
+│
+└── docs/
+
+4. RUST MODULE RESPONSIBILITIES
+
+4.1 joy-core
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Application state management.
+- Browser configuration.
+- Feature coordination.
+- Internal event bus.
+- Error handling.
+- Module initialization.
+- Application lifecycle coordination.
+
+4.2 joy-security
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- URL validation.
+- Domain classification.
+- Redirect analysis.
+- Suspicious download analysis.
+- Security policy management.
+- Threat intelligence integration.
+- Safe Browsing integration orchestration.
+
+Jangan membuat sistem yang menganggap pemeriksaan URL lokal sebagai pengganti database Safe Browsing.
+
+4.3 joy-network
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Network request orchestration.
+- Connection diagnostics.
+- DNS configuration management.
+- Download network coordination.
+- Retry policies.
+- Network state monitoring.
+- Connectivity diagnostics.
+
+Chromium tetap menangani networking internal website apabila menggunakan WebView.
+
+Hindari membuat dua networking stack yang saling bertabrakan.
+
+4.4 joy-download
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Download queue.
+- Download scheduling.
+- Download metadata.
+- Resume management.
+- File integrity verification.
+- Retry management.
+- Progress calculation.
+- Download history.
+
+Gunakan HTTP Range hanya ketika server mendukungnya.
+
+Integrasikan dengan Android DownloadManager atau mekanisme foreground service apabila dibutuhkan untuk background download yang andal.
+
+4.5 joy-storage
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Browser settings.
+- Download metadata.
+- Bookmarks data.
+- Reading list.
+- Local configuration.
+- Data migration.
+- Database integrity.
+
+Gunakan SQLite dengan transaksi dan migration yang terkontrol.
+
+Jangan menyimpan password atau cookie dalam database biasa.
+
+4.6 joy-tabs
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Tab metadata.
+- Tab ordering.
+- Tab groups.
+- Tab state.
+- Session restoration.
+- Tab lifecycle coordination.
+
+Chromium tetap mengelola renderer dan WebContents.
+
+4.7 joy-performance
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Resource monitoring.
+- Memory statistics.
+- Background task scheduling.
+- Performance telemetry.
+- Adaptive policy.
+- Device capability detection.
+
+Jangan memaksakan pengaturan RAM internal Chromium yang tidak tersedia melalui API resmi.
+
+4.8 joy-diagnostics
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Structured logging.
+- Diagnostic report.
+- Error tracking.
+- Crash metadata.
+- System health.
+- Log export.
+- Debug event collection.
+
+Redaksi data sensitif secara default.
+
+4.9 joy-devtools
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- Developer Mode state.
+- Diagnostic command coordination.
+- Debug configuration.
+- Local diagnostics interface.
+- DevTools session coordination.
+
+DevTools Protocol tetap mengikuti implementasi Chromium.
+
+4.10 joy-ffi
+
+Bahasa: Rust
+
+Tanggung jawab:
+
+- JNI integration.
+- Kotlin-Rust communication.
+- Safe data conversion.
+- Error propagation.
+- Native library initialization.
+
+Gunakan JNI dengan API yang stabil dan hindari passing raw pointers tanpa lifetime management yang jelas.
+
+5. ANDROID INTEGRATION
+
+Gunakan:
+
+- Rust Android target.
+- Android NDK.
+- Cargo.
+- JNI.
+- Kotlin Android APIs.
+- Gradle integration.
+
+Target ABI:
+
+- arm64-v8a.
+- armeabi-v7a jika masih dibutuhkan.
+- x86_64 untuk emulator.
+
+Gunakan Android NDK dan Rust target yang kompatibel.
+
+Build native library:
+
+cargo build \
+  --release \
+  --target aarch64-linux-android
+
+Hasilnya berupa native shared library yang dapat diintegrasikan dengan aplikasi Android.
+
+6. RUST-CHROMIUM BRIDGE
+
+Arsitektur komunikasi:
+
+JOY BROWSER UI
+      |
+      v
+KOTLIN ANDROID LAYER
+      |
+      v
+RUST NATIVE CORE
+      |
+      +----------------+
+      |                |
+      v                v
+JOY SECURITY      JOY DOWNLOAD
+      |                |
+      v                v
+JOY NETWORK       JOY STORAGE
+      |
+      v
+CHROMIUM INTEGRATION
+      |
+      v
+BLINK + V8 + SKIA
+      |
+      v
+WEBSITE RENDERING
+
+Catatan:
+
+- Gunakan JNI untuk Android-Rust communication.
+- Gunakan typed request dan response.
+- Gunakan asynchronous processing untuk operasi berat.
+- Jangan melakukan blocking native operation pada UI thread.
+- Gunakan bounded channels untuk event processing.
+- Pastikan lifecycle native library aman.
+
+7. SEVEN-TAP DEVELOPER MODE
+
+Implementasikan mekanisme tujuh kali tap melalui Rust core.
+
+Flow:
+
+1. Kotlin menerima interaksi Build Number.
+2. Event dikirim ke Rust.
+3. Rust memvalidasi interval dan tap count.
+4. Tap ketujuh menghasilkan DeveloperModeEnabled.
+5. Kotlin menerima event.
+6. Settings menampilkan Developer Options.
+7. Status disimpan secara persisten.
+
+Rust menjadi pemilik state machine, sedangkan Android bertanggung jawab terhadap tampilan dan interaksi.
+
+8. SECURITY REQUIREMENTS
+
+Wajib:
+
+- No unsafe code unless justified.
+- Minimize unsafe blocks.
+- Validate FFI boundaries.
+- Prevent integer overflow.
+- Validate external input.
+- Use memory-safe abstractions.
+- Protect secrets.
+- Avoid hardcoded API keys.
+- Restrict debug endpoints.
+- Apply dependency auditing.
+- Pin dependency versions.
+- Generate SBOM.
+- Run cargo audit.
+- Run cargo clippy.
+- Run unit tests.
+
+9. PERFORMANCE REQUIREMENTS
+
+- Release profile optimization.
+- Minimize unnecessary allocations.
+- Avoid excessive JNI calls.
+- Batch cross-language communication.
+- Use asynchronous operations.
+- Prevent blocking UI thread.
+- Use bounded memory queues.
+- Avoid unbounded task spawning.
+- Profile before optimizing.
+- Monitor native memory usage.
+
+10. TESTING
+
+Rust tests:
+
+cargo test --workspace
+cargo clippy --workspace --all-targets
+cargo fmt --all -- --check
+cargo audit
+
+Android tests:
+
+- JNI initialization.
+- Rust library loading.
+- Lifecycle handling.
+- Background download.
+- Network recovery.
+- Database migration.
+- Tab restoration.
+- Developer Mode unlock.
+- Memory leak detection.
+- Crash recovery.
+
+11. BUILD AND RELEASE
+
+Debug:
+
+- Debug symbols.
+- Diagnostic logging.
+- Developer inspection.
+- Local DevTools.
+
+Release:
+
+- Optimized Rust binaries.
+- Strip unnecessary symbols.
+- Debug endpoints disabled.
+- Secure configuration.
+- Dependency verification.
+- Signed APK/AAB.
+
+Do not strip symbols required by Crashlytics or native crash diagnostics.
+
+12. FINAL ACCEPTANCE CRITERIA
+
+- [ ] Rust workspace builds successfully.
+- [ ] Android JNI integration works.
+- [ ] All Rust modules compile.
+- [ ] Chromium rendering remains functional.
+- [ ] Download system works.
+- [ ] Security module works.
+- [ ] Tab management remains stable.
+- [ ] Developer Mode unlocks after seven taps.
+- [ ] No JNI crashes.
+- [ ] No memory leaks identified.
+- [ ] Release APK builds successfully.
+- [ ] Rust contribution measured by module ownership reaches the 50% target.
+
+FINAL OBJECTIVE
+
+JOY BROWSER becomes a hybrid browser architecture:
+
+50% Rust-powered application infrastructure + Chromium rendering engine + Android native integration.
+
+Rust handles the intelligence, security orchestration, download management, storage, diagnostics, and internal application logic.
+
+Chromium remains responsible for the actual modern web browsing experience.
+
+The result should be modular, maintainable, memory-safe, performant, and ready for continuous updates.

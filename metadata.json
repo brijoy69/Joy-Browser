@@ -1,0 +1,6 @@
+{
+  "name": "Joy Browser",
+  "description": "Minimalist privacy-first Android browser with Turbo Multi-Connection Download Engine, Pastel Bento Grid, isolated Private Tabs, and DNS-over-HTTPS protection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

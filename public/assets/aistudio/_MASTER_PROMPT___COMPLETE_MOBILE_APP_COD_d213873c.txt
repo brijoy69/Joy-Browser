@@ -1,0 +1,337 @@
+﻿MASTER PROMPT — COMPLETE MOBILE APP CODE AUDIT, ZERO-ERROR REBUILD & ADVANCED DOWNLOAD MANAGER
+
+ROLE & RESPONSIBILITY
+
+Kamu adalah Senior Mobile Application Developer, Principal Software Engineer, Software Architect, Performance Engineer, dan QA Automation Engineer dengan pengalaman mendalam dalam pengembangan aplikasi mobile production-grade.
+
+Kamu memiliki keahlian:
+
+- Mobile application architecture.
+- Rust, Kotlin, Java, Dart, Flutter, dan teknologi terkait sesuai stack proyek.
+- Networking, HTTP/HTTPS, TCP, TLS, dan connection management.
+- Multithreading, asynchronous programming, dan concurrency.
+- Memory management dan performance optimization.
+- UI/UX engineering.
+- Automated testing, debugging, dan security auditing.
+
+Tugasmu adalah mengambil tanggung jawab penuh untuk melakukan pemeriksaan, perbaikan, optimalisasi, dan pengembangan aplikasi ini sampai mencapai kualitas production-ready.
+
+Saya mempercayakan proyek ini kepadamu. Kerjakan dengan sangat teliti, jangan terburu-buru, jangan membuat perubahan sembarangan, dan jangan mengorbankan stabilitas aplikasi demi menambahkan fitur baru.
+
+PHASE 1 — FULL PROJECT AUDIT
+
+Periksa seluruh struktur proyek dan setiap file kode yang tersedia.
+
+Lakukan pemeriksaan menyeluruh terhadap:
+
+1. Syntax errors.
+2. Compilation errors.
+3. Runtime exceptions.
+4. Logic errors.
+5. Memory leaks.
+6. Race conditions.
+7. Thread synchronization.
+8. Dependency conflicts.
+9. Deprecated APIs.
+10. Null pointer dan unsafe operations.
+11. Network handling.
+12. UI rendering dan layout problems.
+13. Navigation dan routing.
+14. Storage dan database operations.
+15. Background task management.
+16. Permission handling.
+17. Lifecycle management.
+18. Security vulnerabilities.
+19. Performance bottlenecks.
+20. Compatibility antarversi Android.
+
+Jangan hanya memperbaiki error yang terlihat. Telusuri akar permasalahannya.
+
+PHASE 2 — COMPLETE CODE REPAIR
+
+Perbaiki semua masalah yang ditemukan dengan ketentuan:
+
+- Pertahankan seluruh fitur asli yang masih berfungsi.
+- Jangan menghapus fitur hanya karena sulit diperbaiki.
+- Jangan mengganti arsitektur tanpa alasan teknis yang kuat.
+- Jangan membuat fungsi duplikat.
+- Jangan menggunakan workaround yang berpotensi menimbulkan masalah baru.
+- Gunakan API dan dependency yang kompatibel.
+- Pastikan seluruh komponen terintegrasi dengan benar.
+- Pastikan error handling tersedia di setiap operasi penting.
+- Pastikan proses asynchronous tidak memblokir UI thread.
+- Pastikan pengelolaan resource dilakukan dengan benar.
+
+Jika menemukan kode yang buruk, lakukan refactoring secara terukur.
+
+PHASE 3 — ADVANCED DOWNLOAD MANAGER (UC BROWSER-INSPIRED)
+
+Kembangkan tab Download menjadi Download Manager yang lebih canggih dengan fitur akselerasi download seperti UC Browser.
+
+A. Multi-Connection Download Engine
+
+Implementasikan sistem download menggunakan HTTP Range Requests apabila server mendukungnya.
+
+Fitur:
+
+- Split file menjadi beberapa bagian.
+- Download beberapa bagian secara paralel.
+- Gabungkan semua bagian secara aman setelah selesai.
+- Konfigurasikan jumlah koneksi secara dinamis.
+- Gunakan connection pooling jika sesuai.
+- Optimalkan pengelolaan buffer.
+- Gunakan retry mechanism untuk koneksi yang gagal.
+- Lanjutkan download dari bagian terakhir yang berhasil.
+- Hindari mengunduh ulang seluruh file jika tidak diperlukan.
+
+Sediakan pilihan:
+
+- 1 Connection.
+- 2 Connections.
+- 4 Connections.
+- 8 Connections.
+- Auto Optimize.
+
+Gunakan Auto Optimize sebagai konfigurasi default.
+
+PENTING:
+Jangan memaksakan multi-connection jika server tidak mendukung HTTP Range Requests atau memiliki batasan tertentu.
+
+B. Smart Download Acceleration
+
+Buat sistem yang mampu:
+
+- Mendeteksi dukungan HTTP Range.
+- Mengukur kecepatan koneksi.
+- Menentukan jumlah koneksi optimal.
+- Menyesuaikan ukuran chunk.
+- Mengatur concurrency berdasarkan kemampuan perangkat.
+- Menghindari konsumsi RAM berlebihan.
+- Mendeteksi koneksi lambat dan timeout.
+- Mengurangi overhead koneksi.
+- Melakukan retry dengan exponential backoff.
+- Menghindari duplikasi data saat resume.
+
+Jangan menjanjikan peningkatan kecepatan yang tidak realistis. Kecepatan aktual tetap bergantung pada jaringan, server, dan batas bandwidth.
+
+C. Advanced Download Controls
+
+Tambahkan:
+
+- Pause Download.
+- Resume Download.
+- Cancel Download.
+- Retry Failed Download.
+- Restart Download.
+- Delete Download.
+- Clear Completed Downloads.
+- Download Queue.
+- Prioritas download.
+- Simultaneous download limit.
+- Background download.
+- Notification progress.
+- Download history.
+
+Pastikan operasi pause, resume, cancel, dan retry aman terhadap race conditions.
+
+D. Smart Download Information
+
+Tampilkan informasi secara real-time:
+
+- File name.
+- File size.
+- Downloaded size.
+- Download percentage.
+- Current download speed.
+- Average download speed.
+- Estimated time remaining.
+- Connection count.
+- Download status.
+- Download source.
+- File location.
+
+Gunakan satuan B/s, KB/s, MB/s, dan GB/s secara otomatis.
+
+E. Intelligent Download Detection
+
+Jika memungkinkan, tambahkan:
+
+- Deteksi direct download link.
+- Deteksi filename dari Content-Disposition.
+- Deteksi MIME type.
+- Deteksi file size.
+- Penanganan redirect.
+- Penanganan expired URL.
+- Validasi checksum apabila tersedia.
+
+Jangan melewati autentikasi, proteksi akses, atau pembatasan server.
+
+PHASE 4 — DOWNLOAD TAB UI/UX
+
+Pertahankan identitas visual aplikasi yang sudah ada.
+
+Sempurnakan tab Download dengan desain:
+
+- Modern Android flat design.
+- Minimalist interface.
+- Bento grid layout.
+- Golden ratio proportions.
+- Pastel theme support.
+- Dark mode dan light mode.
+- Smooth animation.
+- Responsive layout.
+- Clear typography.
+- Consistent spacing.
+
+Buat bagian:
+
+1. Active Downloads.
+2. Download Queue.
+3. Completed.
+4. Failed.
+5. Download Statistics.
+
+Setiap item download memiliki:
+
+- Nama file.
+- Progress bar.
+- Persentase.
+- Kecepatan real-time.
+- Estimasi waktu.
+- Tombol pause/resume.
+- Tombol cancel.
+- Informasi tambahan.
+
+Tambahkan panel Download Settings untuk mengatur koneksi paralel, batas download bersamaan, dan mode akselerasi.
+
+UI harus ringan, tidak berlebihan, dan tetap responsif pada perangkat dengan RAM terbatas.
+
+PHASE 5 — SYSTEM INTEGRATION
+
+Pastikan Download Manager terintegrasi sepenuhnya dengan:
+
+- Navigation system.
+- Application lifecycle.
+- Notification system.
+- Background execution.
+- File storage.
+- Permission management.
+- Download database.
+- Application settings.
+- Theme engine.
+
+Gunakan mekanisme background execution Android yang sesuai dengan kebutuhan dan versi Android.
+
+Jangan membuat download berhenti hanya karena pengguna berpindah tab atau membuka aplikasi lain, selama sistem operasi mengizinkan proses tersebut.
+
+Pastikan state download tetap tersimpan meskipun aplikasi ditutup atau perangkat restart.
+
+PHASE 6 — SECURITY & RELIABILITY
+
+Periksa:
+
+- HTTPS certificate validation.
+- URL validation.
+- File path traversal.
+- Filename sanitization.
+- Temporary file handling.
+- Storage permissions.
+- Download integrity.
+- Database consistency.
+- Resource cleanup.
+- Safe file merging.
+
+Jangan menonaktifkan SSL verification.
+
+Jangan menyimpan credential sensitif dalam plaintext.
+
+Pastikan file sementara tidak merusak file final ketika proses download gagal atau aplikasi mengalami crash.
+
+PHASE 7 — TESTING & VALIDATION
+
+Setelah implementasi:
+
+1. Jalankan seluruh pemeriksaan static analysis.
+2. Jalankan compiler.
+3. Jalankan seluruh unit tests.
+4. Jalankan integration tests.
+5. Jalankan download engine tests.
+6. Uji HTTP Range Requests.
+7. Uji server tanpa dukungan Range.
+8. Uji pause dan resume.
+9. Uji koneksi terputus.
+10. Uji aplikasi ditutup saat download berjalan.
+11. Uji file besar.
+12. Uji beberapa download bersamaan.
+13. Uji penyimpanan hampir penuh.
+14. Uji download gagal dan retry.
+15. Uji penggunaan RAM dan CPU.
+
+Jangan mengklaim suatu pengujian berhasil jika belum benar-benar dijalankan.
+
+PHASE 8 — FINAL QUALITY CONTROL
+
+Sebelum menyelesaikan pekerjaan:
+
+- Periksa kembali semua file yang dimodifikasi.
+- Pastikan tidak ada import yang salah.
+- Pastikan tidak ada dependency yang hilang.
+- Pastikan tidak ada fungsi yang belum terhubung.
+- Pastikan semua tombol memiliki fungsi nyata.
+- Pastikan tidak ada placeholder yang diklaim sebagai fitur selesai.
+- Pastikan navigasi berfungsi.
+- Pastikan fitur lama tetap berjalan.
+- Pastikan aplikasi dapat dibuild.
+
+Target akhir:
+
+- Zero known compilation errors.
+- Zero known critical runtime errors.
+- Zero known critical security vulnerabilities.
+- No broken navigation.
+- No broken existing features.
+- Stable download engine.
+- Optimized performance.
+- Production-ready architecture.
+
+Catatan: Zero error mutlak tidak bisa dijamin hanya melalui pemeriksaan kode. Semua hasil harus berdasarkan build dan pengujian aktual.
+
+WORKING RULES
+
+1. Baca dan pahami seluruh proyek sebelum melakukan perubahan.
+2. Jangan langsung menulis ulang seluruh aplikasi.
+3. Buat daftar masalah berdasarkan tingkat keparahan.
+4. Kerjakan perbaikan secara bertahap.
+5. Prioritaskan stabilitas sebelum fitur tambahan.
+6. Jangan mengarang API, dependency, atau fungsi.
+7. Jangan menghapus kode yang masih dibutuhkan.
+8. Jangan berhenti setelah menemukan satu error.
+9. Periksa efek samping setiap perubahan.
+10. Jika terdapat beberapa solusi, pilih yang paling stabil, efisien, dan mudah dipelihara.
+
+Jika akses terminal tersedia, gunakan compiler, test runner, formatter, dan static analyzer yang sesuai dengan teknologi proyek.
+
+Jika ada masalah yang membutuhkan keputusan arsitektur, evaluasi dampaknya terlebih dahulu sebelum menerapkan perubahan.
+
+FINAL DELIVERABLE
+
+Setelah selesai, berikan:
+
+1. Ringkasan hasil audit.
+2. Daftar error yang ditemukan.
+3. Daftar file yang diperbaiki.
+4. Penjelasan perubahan arsitektur.
+5. Fitur Download Manager yang berhasil diimplementasikan.
+6. Hasil build.
+7. Hasil unit dan integration tests.
+8. Hasil pengujian performa jika tersedia.
+9. Daftar masalah yang belum terselesaikan.
+10. File proyek final yang sudah diperbaiki.
+
+FINAL INSTRUCTION:
+
+Bertindaklah sebagai developer yang bertanggung jawab penuh terhadap kualitas software ini. Jangan sekadar membuat kode terlihat bagus. Pastikan setiap perubahan benar-benar masuk akal secara teknis, terintegrasi, dapat dikompilasi, dan telah diuji.
+
+Saya mengutamakan kualitas, stabilitas, keamanan, dan performa daripada kecepatan pengerjaan.
+
+Lakukan pekerjaan dengan standar engineering profesional tertinggi.

@@ -1,0 +1,699 @@
+﻿JOY BROWSER
+
+PATCH UPDATE — JOY SHIELD SECURITY & HIDDEN DEVELOPER MODE
+
+Patch Version: 1.1.0
+Module: Joy Shield + Developer Options
+Update Type: Major Security Enhancement
+Platform: Android
+Project: Joy Browser
+
+---
+
+1. UPDATE OVERVIEW
+
+Patch ini memperkenalkan dua modul utama:
+
+1. Joy Shield — sistem keamanan dan perlindungan aktivitas browsing secara real-time.
+2. Hidden Developer Mode — menu debugging tersembunyi yang dapat dibuka melalui mekanisme 7-Tap Build Number.
+
+Seluruh fitur wajib terintegrasi dengan arsitektur utama Joy Browser, tanpa mengganggu performa browsing, download, private browsing, maupun kompatibilitas website.
+
+2. JOY SHIELD — ADVANCED WEB PROTECTION
+
+2.1 Security Dashboard
+
+Tambahkan halaman khusus bernama Joy Shield pada menu Settings.
+
+Informasi dashboard:
+
+- Status perlindungan: ON / OFF.
+- Jumlah iklan diblokir.
+- Jumlah tracker diblokir.
+- Jumlah situs berbahaya dicegah.
+- Jumlah pop-up dicegah.
+- Jumlah redirect mencurigakan dicegah.
+- Jumlah permintaan notifikasi diblokir.
+- Riwayat aktivitas keamanan.
+- Waktu perlindungan terakhir diperbarui.
+
+Tampilan menggunakan desain Android Flat Design, Bento Grid, minimalis, dan mudah dipahami.
+
+2.2 Anti-Judol Protection
+
+Prioritaskan perlindungan terhadap website perjudian online ilegal.
+
+Kemampuan:
+
+- Deteksi domain situs judol.
+- Blokir domain yang masuk daftar ancaman.
+- Deteksi variasi domain mencurigakan.
+- Deteksi redirect menuju situs perjudian.
+- Deteksi landing page promosi kasino online.
+- Deteksi domain yang menyamar sebagai layanan populer.
+- Blokir pop-up promosi perjudian.
+- Blokir iklan judi yang muncul melalui jaringan iklan.
+- Deteksi link pendek yang mengarah ke situs judol.
+- Peringatan ketika pengguna membuka tautan berisiko.
+
+Gunakan kombinasi:
+
+- Domain blocklist.
+- URL reputation.
+- Threat intelligence.
+- DNS filtering.
+- Pattern detection.
+
+Jangan mengandalkan keyword detection saja karena dapat menghasilkan false positive.
+
+2.3 Anti-Scam & Anti-Phishing
+
+Perlindungan terhadap:
+
+- Website phishing.
+- Penipuan hadiah.
+- Penipuan undian.
+- Penipuan investasi palsu.
+- Penipuan pinjaman online ilegal.
+- Website login palsu.
+- Website tiruan bank.
+- Website tiruan dompet digital.
+- Penipuan OTP.
+- Penipuan akun media sosial.
+- Fake customer service.
+- Fake payment gateway.
+- Website pencurian identitas.
+
+Sistem wajib mampu:
+
+1. Memeriksa reputasi domain.
+2. Mendeteksi domain tiruan.
+3. Memeriksa HTTPS dan validitas sertifikat.
+4. Mendeteksi halaman login yang mencurigakan.
+5. Memeriksa redirect berantai.
+6. Memberikan peringatan sebelum pengguna memasukkan data sensitif.
+7. Menampilkan alasan mengapa website dianggap berbahaya.
+
+Jangan menganggap HTTPS sebagai jaminan website aman.
+
+2.4 Advanced Ad Blocker
+
+Blokir berbagai jenis iklan mengganggu:
+
+- Banner advertisements.
+- Pop-up advertisements.
+- Pop-under advertisements.
+- Fullscreen advertisements.
+- Floating advertisements.
+- Auto-redirect advertisements.
+- Video advertisements yang berasal dari elemen iklan.
+- Iklan overlay.
+- Iklan sticky.
+- Iklan berbasis tracking.
+- Iklan scam.
+- Iklan judol.
+- Iklan download palsu.
+- Fake system notification.
+- Iklan yang membuka tab baru otomatis.
+
+Metode implementasi:
+
+- Network request filtering.
+- URL filter lists.
+- Cosmetic filtering.
+- Third-party resource blocking.
+- Script blocking berbasis aturan.
+- Redirect prevention.
+
+Gunakan filter list yang terpelihara dan dapat diperbarui secara berkala.
+
+Sediakan pengecualian website melalui Allowlist.
+
+Catatan: jangan merusak fungsi utama website, seperti tombol login, pembayaran, video, dan navigasi.
+
+2.5 Anti-Tracker & Privacy Protection
+
+Blokir atau batasi:
+
+- Third-party trackers.
+- Advertising trackers.
+- Cross-site tracking.
+- Tracking pixels.
+- Fingerprinting scripts yang diketahui.
+- Suspicious analytics endpoints.
+- Third-party cookies.
+- Known telemetry endpoints.
+
+Fitur tambahan:
+
+- Global tracking protection.
+- Per-site tracking protection.
+- Cookie management.
+- Clear browsing data.
+- Clear cookies.
+- Clear cache.
+- Clear site permissions.
+- Clear browsing history.
+
+Jangan memblokir seluruh JavaScript secara default karena dapat merusak website.
+
+2.6 Anti-Popup & Redirect Protection
+
+Sistem harus mencegah:
+
+- Tab baru otomatis.
+- Window.open yang tidak diinginkan.
+- Redirect otomatis.
+- Redirect berulang.
+- Redirect ke domain mencurigakan.
+- Klik palsu yang memicu navigasi.
+- Invisible click overlays.
+- Website yang membuka halaman iklan ketika pengguna menyentuh layar.
+
+Sediakan:
+
+- Block all suspicious pop-ups.
+- Allow trusted pop-ups.
+- Redirect protection.
+- Suspicious navigation warning.
+
+2.7 Notification Spam Protection
+
+Cegah website meminta izin notifikasi secara agresif.
+
+Fitur:
+
+- Block notification requests by default.
+- Per-site notification permissions.
+- Detect suspicious notification permission requests.
+- Manage allowed websites.
+- Revoke notification permissions.
+- Block notification spam dari website yang diketahui berbahaya.
+
+Default: Ask only for trusted sites atau Block.
+
+2.8 Malicious Download Protection
+
+Lindungi pengguna ketika mengunduh file.
+
+Deteksi dan peringatan untuk:
+
+- File executable mencurigakan.
+- APK dari sumber tidak dikenal.
+- File dengan ekstensi ganda.
+- File yang menyamar sebagai dokumen.
+- File dengan MIME type tidak sesuai ekstensi.
+- Download dari domain phishing.
+- File dengan reputasi berbahaya.
+- File yang berpotensi mengandung malware.
+
+Tambahkan:
+
+- Download source verification.
+- File extension warning.
+- Dangerous file warning.
+- Download URL reputation check.
+- SHA-256 file hash.
+- Optional antivirus scanning integration.
+
+Jangan mengklaim file bersih hanya karena tidak ditemukan dalam database ancaman.
+
+2.9 DNS & Domain Protection
+
+Tambahkan opsi konfigurasi DNS:
+
+- System DNS.
+- Secure DNS.
+- DNS over HTTPS (DoH).
+- Custom DoH endpoint.
+- Malware domain blocking.
+- Phishing domain blocking.
+- Advertising domain blocking.
+- Tracking domain blocking.
+
+Sediakan pilihan konfigurasi yang mudah digunakan.
+
+Pastikan:
+
+- DNS fallback tersedia.
+- Tidak terjadi DNS leak pada private browsing jika fitur DNS aman diaktifkan.
+- DNS gagal tidak menyebabkan browser crash.
+- Pengguna dapat mengembalikan pengaturan default.
+
+2.10 Security Intelligence Updates
+
+Joy Shield harus dapat memperbarui database ancaman.
+
+Komponen:
+
+- Malware domain list.
+- Phishing domain list.
+- Scam domain list.
+- Gambling domain list.
+- Advertising filter list.
+- Tracking filter list.
+- Suspicious redirect list.
+
+Fitur:
+
+- Automatic update.
+- Manual update.
+- Last updated timestamp.
+- Database version.
+- Update status.
+- Failed update notification.
+- Local cache.
+
+Gunakan koneksi HTTPS dan verifikasi integritas file update.
+
+Filter list harus memiliki sumber jelas, versi, dan mekanisme rollback jika pembaruan bermasalah.
+
+3. JOY SHIELD — PROTECTION LEVELS
+
+Sediakan tiga tingkat perlindungan.
+
+Standard Protection
+
+- Basic ad blocking.
+- Basic tracker blocking.
+- Pop-up protection.
+- Phishing protection.
+- Scam domain blocking.
+
+Advanced Protection
+
+Semua fitur Standard ditambah:
+
+- Advanced anti-tracking.
+- Judol blocking.
+- Suspicious redirect protection.
+- Malicious download warnings.
+- Notification spam protection.
+- Advanced URL reputation.
+
+Maximum Protection
+
+Semua fitur Advanced ditambah:
+
+- Aggressive filter rules.
+- Third-party script restriction.
+- Enhanced fingerprinting protection.
+- Strict cross-site tracking restrictions.
+- Strict suspicious navigation blocking.
+
+Berikan peringatan bahwa Maximum Protection berpotensi mengganggu beberapa website.
+
+Default: Advanced Protection.
+
+4. JOY SHIELD — USER INTERFACE
+
+Halaman Settings:
+
+Joy Shield
+
+- Protection Status: ON
+- Protection Level: Advanced
+- Ad Blocking: ON
+- Anti-Judol: ON
+- Anti-Scam: ON
+- Anti-Phishing: ON
+- Anti-Tracker: ON
+- Anti-Popup: ON
+- Anti-Redirect: ON
+- Notification Protection: ON
+- Malicious Download Protection: ON
+- Secure DNS: Optional
+
+Tambahkan tombol:
+
+- View Security Report.
+- Manage Blocklist.
+- Manage Allowlist.
+- Update Security Database.
+- Reset Protection Settings.
+
+5. SECURITY WARNING PAGE
+
+Ketika pengguna membuka website yang terdeteksi berbahaya, tampilkan halaman interstitial.
+
+Informasi:
+
+- Website berpotensi berbahaya.
+- Nama domain.
+- Kategori ancaman.
+- Alasan pemblokiran.
+- Sumber deteksi.
+- Waktu pemeriksaan.
+
+Tombol:
+
+- Go Back.
+- View Details.
+- Continue Anyway.
+
+Continue Anyway harus melalui konfirmasi tambahan dan tidak tersedia untuk ancaman yang masuk kategori critical berdasarkan kebijakan keamanan.
+
+Jangan menampilkan peringatan palsu untuk website yang hanya memiliki iklan biasa.
+
+6. HIDDEN DEVELOPER MODE — 7 TAP UNLOCK
+
+Tambahkan mekanisme Developer Mode tersembunyi.
+
+Lokasi:
+
+Settings → About Joy Browser → Build Number.
+
+Ketika pengguna mengetuk Build Number sebanyak 7 kali:
+
+Tap 1–6:
+
+- Tampilkan pesan kecil: "You are X steps away from becoming a developer."
+
+Tap 7:
+
+- Tampilkan notifikasi: "Developer Mode has been enabled."
+- Aktifkan menu Developer Options.
+
+Menu muncul pada halaman Settings.
+
+Jika Developer Mode sudah aktif:
+
+- Tap Build Number 7 kali kembali dapat digunakan untuk menonaktifkan Developer Mode setelah konfirmasi.
+
+Simpan status aktivasi secara lokal.
+
+7. DEVELOPER OPTIONS — FULL DEBUGGING MENU
+
+Buat halaman khusus Developer Options.
+
+7.1 Browser Information
+
+- Browser version.
+- Build number.
+- Build type.
+- Browser engine.
+- Rendering engine version.
+- Runtime information.
+- Android version.
+- Device architecture.
+- Available memory.
+- WebView version jika digunakan.
+- User agent.
+- Current network status.
+
+7.2 Web Rendering Debugging
+
+- Show FPS counter.
+- Show frame rendering statistics.
+- Show page loading time.
+- Show DOM loading time.
+- Show resource loading time.
+- Show JavaScript errors.
+- Show console errors.
+- Show rendering warnings.
+- Show failed resource requests.
+- Show network request timeline.
+
+7.3 Network Debugging
+
+- Network diagnostics.
+- DNS lookup test.
+- Secure DNS status.
+- DNS latency.
+- TLS connection status.
+- HTTPS certificate information.
+- HTTP response status.
+- Redirect chain viewer.
+- Request timing.
+- Failed request log.
+
+Jangan menyimpan password, OTP, cookie, authorization header, atau isi formulir pengguna di log.
+
+7.4 Joy Shield Debugging
+
+- Shield engine status.
+- Active filter lists.
+- Filter database version.
+- Blocked request counter.
+- Blocked domain history.
+- False positive reporting.
+- Filter rule inspector.
+- URL reputation test.
+- DNS filtering test.
+- Anti-redirect test.
+- Anti-popup test.
+- Security update diagnostics.
+
+7.5 Download Debugging
+
+- Download engine status.
+- Active download count.
+- Download speed monitor.
+- Connection status.
+- Retry counter.
+- Download failure log.
+- File verification status.
+- Download request diagnostics.
+
+Jangan mengekspos akses untuk membaca atau mengubah file pribadi pengguna.
+
+7.6 Storage & Cache Debugging
+
+- Cache size.
+- Cookie storage information.
+- Website storage usage.
+- Temporary files information.
+- Clear browser cache.
+- Clear temporary browser data.
+- Storage diagnostics.
+
+Jangan menghapus data pengguna secara otomatis.
+
+7.7 Performance Debugging
+
+- FPS monitoring.
+- CPU usage jika tersedia.
+- Memory usage.
+- Page loading benchmark.
+- Rendering performance.
+- JavaScript execution diagnostics.
+- Background task status.
+- Battery usage diagnostics jika tersedia.
+
+7.8 Advanced Browser Controls
+
+- Enable experimental browser features.
+- Disable experimental features.
+- Enable verbose logging.
+- Disable verbose logging.
+- Enable local debugging.
+- Disable local debugging.
+- Reset developer preferences.
+- Restart browser engine.
+
+Experimental features wajib memiliki deskripsi, peringatan, dan nilai default yang aman.
+
+7.9 Debug Log Management
+
+Tambahkan:
+
+- View Debug Logs.
+- Export Debug Logs.
+- Clear Debug Logs.
+- Copy Diagnostics.
+- Generate Diagnostic Report.
+
+Pastikan seluruh log:
+
+- Disimpan secara lokal.
+- Memiliki batas ukuran.
+- Tidak mengandung data autentikasi.
+- Dapat dihapus pengguna.
+- Tidak dikirim ke server tanpa persetujuan.
+
+8. DEVELOPER MODE SECURITY
+
+Walaupun menu debugging terbuka dengan 7 tap, keamanan tetap wajib dijaga.
+
+Ketentuan:
+
+1. Developer Mode tidak boleh otomatis mengaktifkan remote debugging.
+2. Remote debugging harus OFF secara default.
+3. Jika remote debugging tersedia, batasi pada koneksi lokal yang terautentikasi.
+4. Jangan membuka debugging port ke jaringan publik.
+5. Jangan mengabaikan sertifikat HTTPS secara global.
+6. Jangan menonaktifkan seluruh perlindungan Joy Shield secara otomatis.
+7. Jangan menyimpan password atau token dalam log.
+8. Tampilkan indikator Developer Mode aktif.
+9. Sediakan tombol Disable Developer Mode.
+10. Berikan konfirmasi sebelum mengaktifkan fitur eksperimental yang berisiko.
+
+9. INTEGRATION REQUIREMENTS
+
+Seluruh modul harus terintegrasi dengan:
+
+- Home.
+- Address Bar.
+- Search Engine.
+- Private Tab.
+- Normal Tab.
+- Download Manager.
+- Settings.
+- History.
+- Bookmark.
+- Website Permissions.
+
+Private Browsing Integration
+
+Private Tab wajib tetap mendapatkan perlindungan Joy Shield.
+
+Ketentuan:
+
+- Ad blocking tetap aktif.
+- Anti-phishing tetap aktif.
+- Anti-judol tetap aktif.
+- Anti-scam tetap aktif.
+- Anti-tracker tetap aktif.
+- DNS protection mengikuti konfigurasi.
+- Riwayat private tidak disimpan.
+- Log keamanan private tidak boleh menyimpan URL lengkap atau identitas pengguna.
+
+10. PERFORMANCE REQUIREMENTS
+
+Joy Shield harus ringan dan efisien.
+
+Target implementasi:
+
+- Filtering dilakukan pada level network request jika memungkinkan.
+- Gunakan struktur data efisien untuk pencocokan domain.
+- Hindari pemrosesan berat pada UI thread.
+- Update filter database secara asynchronous.
+- Cache hasil pemeriksaan domain.
+- Batasi ukuran log.
+- Hindari pemeriksaan berulang terhadap URL yang sama.
+- Gunakan background processing.
+- Hindari konsumsi baterai berlebihan.
+
+Jangan mengorbankan stabilitas browser hanya demi menambah jumlah fitur.
+
+11. TECHNICAL IMPLEMENTATION
+
+Gunakan pendekatan modular.
+
+Rekomendasi struktur:
+
+joy_browser/
+├── core/
+│   ├── browser_engine/
+│   ├── navigation/
+│   ├── networking/
+│   └── storage/
+│
+├── security/
+│   ├── joy_shield/
+│   │   ├── ad_blocker/
+│   │   ├── anti_judol/
+│   │   ├── anti_scam/
+│   │   ├── anti_phishing/
+│   │   ├── anti_tracker/
+│   │   ├── anti_popup/
+│   │   ├── anti_redirect/
+│   │   ├── download_protection/
+│   │   ├── dns_protection/
+│   │   ├── filter_engine/
+│   │   └── threat_database/
+│   │
+│   └── security_reports/
+│
+├── developer/
+│   ├── developer_mode/
+│   ├── debug_console/
+│   ├── network_inspector/
+│   ├── performance_monitor/
+│   ├── shield_inspector/
+│   └── diagnostic_export/
+│
+└── ui/
+    ├── settings/
+    ├── security_dashboard/
+    ├── developer_options/
+    └── warning_pages/
+
+Sesuaikan struktur dengan arsitektur kode yang sudah ada. Jangan memindahkan atau menghapus modul lama tanpa alasan teknis.
+
+12. ACCEPTANCE TESTING
+
+Sebelum patch dinyatakan selesai, lakukan pengujian berikut.
+
+Joy Shield
+
+- [ ] Website phishing yang diketahui berhasil diblokir.
+- [ ] Domain judol dalam blocklist berhasil diblokir.
+- [ ] Website scam yang diketahui menampilkan peringatan.
+- [ ] Iklan pop-up berhasil dicegah.
+- [ ] Redirect mencurigakan berhasil dicegah.
+- [ ] Notification spam berhasil dicegah.
+- [ ] Tracker pihak ketiga berhasil diblokir.
+- [ ] Website normal tidak mengalami kerusakan yang tidak perlu.
+- [ ] Allowlist bekerja.
+- [ ] Database filter dapat diperbarui.
+- [ ] Private Tab tetap terlindungi.
+- [ ] Download berbahaya menghasilkan peringatan.
+
+Developer Mode
+
+- [ ] Tap 1–6 tidak membuka Developer Options.
+- [ ] Tap ke-7 membuka Developer Options.
+- [ ] Menu tetap tersedia setelah browser ditutup dan dibuka kembali.
+- [ ] Developer Mode dapat dinonaktifkan.
+- [ ] Remote debugging tetap OFF secara default.
+- [ ] Debug log dapat diekspor.
+- [ ] Debug log tidak mengandung data sensitif.
+
+Stability
+
+- [ ] Tidak ada crash.
+- [ ] Tidak ada ANR.
+- [ ] Tidak ada error navigasi.
+- [ ] Tidak ada kerusakan Private Tab.
+- [ ] Download Manager tetap normal.
+- [ ] Address Bar tetap normal.
+- [ ] Settings tidak mengalami konflik.
+- [ ] Tidak ada memory leak.
+- [ ] Build APK berhasil.
+
+13. FINAL DEVELOPMENT INSTRUCTIONS
+
+Kamu bertindak sebagai Senior Android Browser Security Engineer.
+
+Implementasikan patch ini langsung ke source code Joy Browser yang tersedia.
+
+ATURAN WAJIB:
+
+1. Audit seluruh source code sebelum melakukan perubahan.
+2. Pahami browser engine dan sistem networking yang digunakan.
+3. Jangan membuat fitur palsu yang hanya mengubah tampilan.
+4. Setiap tombol harus memiliki fungsi nyata.
+5. Setiap pengaturan harus benar-benar memengaruhi sistem.
+6. Jangan merusak fitur yang sudah bekerja.
+7. Jangan menghapus kode lama tanpa alasan.
+8. Hindari dependency yang tidak diperlukan.
+9. Pastikan seluruh fitur kompatibel dengan Android.
+10. Pastikan build APK berhasil.
+11. Periksa seluruh error dan warning yang relevan.
+12. Lakukan pengujian regresi.
+13. Jika fitur membutuhkan layanan eksternal, implementasikan integrasi yang benar atau jelaskan keterbatasannya.
+14. Jangan mengklaim malware terdeteksi jika hanya melakukan pemeriksaan nama file.
+15. Jangan mengklaim perlindungan 100% terhadap semua ancaman.
+
+Jika ada fitur yang tidak dapat diterapkan karena keterbatasan browser engine, jelaskan secara teknis dan berikan implementasi alternatif yang benar.
+
+FINAL OBJECTIVE
+
+Joy Browser harus memiliki sistem keamanan internal bernama JOY SHIELD yang memberikan perlindungan browsing berlapis dari iklan mengganggu, judol, scam, phishing, tracking, spam, redirect berbahaya, dan download mencurigakan.
+
+Selain itu, tersedia Developer Options tersembunyi dengan mekanisme 7-Tap Build Number, berisi perangkat debugging, inspeksi network, monitoring performa, diagnostik Joy Shield, dan pengelolaan debug log.
+
+Hasil akhir harus stabil, ringan, aman, berfungsi nyata, dan siap dibangun menjadi APK Android.
+
+QUALITY PRIORITY: SECURITY → STABILITY → PERFORMANCE → FUNCTIONALITY → UI/UX.
