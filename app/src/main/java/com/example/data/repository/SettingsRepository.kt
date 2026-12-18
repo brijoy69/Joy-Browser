@@ -19,8 +19,14 @@ import kotlinx.coroutines.flow.map
 private val Context.joySettingsDataStore: DataStore<Preferences> by
   preferencesDataStore(name = "joy_browser_settings")
 
+enum class JoyShieldProtectionLevel(val label: String, val summary: String) {
+  STANDARD("Standard", "Essential malware, phishing, scam, judol & ad protection"),
+  ADVANCED("Advanced (Default)", "Balanced ads, trackers, redirects, pop-ups & notification guard"),
+  MAXIMUM("Maximum", "Strict script, redirect, pop-up & fingerprinting hardening (may affect some sites)"),
+}
+
 data class BrowserSettings(
-  val themeId: JoyThemeId = JoyThemeId.LAVENDER,
+  val themeId: JoyThemeId = JoyThemeId.SYSTEM_ADAPTIVE,
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
   val fontScale: Float = 1.0f,
   val webTextZoom: Int = 100,
@@ -62,6 +68,42 @@ data class BrowserSettings(
   val batterySaverEnabled: Boolean = false,
   val theaterModeEnabled: Boolean = false,
   val backgroundAudioEnabled: Boolean = true,
+  val highContrastEnabled: Boolean = false,
+  val reducedMotionEnabled: Boolean = false,
+  val compactDensityEnabled: Boolean = false,
+  val developerModeUnlocked: Boolean = false,
+  val webViewDebuggingEnabled: Boolean = false,
+
+  // Joy Cloud & Joy Shield Cloud Intelligence (Patch 1.2.0)
+  val joyCloudSyncEnabled: Boolean = false,
+  val joyCloudSyncBookmarks: Boolean = true,
+  val joyCloudSyncSettings: Boolean = true,
+  val joyCloudSyncShieldPrefs: Boolean = true,
+  val crashlyticsEnabled: Boolean = true,
+  val performanceMonitoringEnabled: Boolean = true,
+  val notifySecurityAlerts: Boolean = true,
+  val notifyBrowserUpdates: Boolean = true,
+  val notifySystemAnnouncements: Boolean = true,
+  val notifyAccountEvents: Boolean = false,
+  val joyShieldAutoUpdateEnabled: Boolean = true,
+  val antiJudolEnabled: Boolean = true,
+  val antiScamEnabled: Boolean = true,
+  val antiPhishingEnabled: Boolean = true,
+  val antiTrackerEnabled: Boolean = true,
+  val antiRedirectEnabled: Boolean = true,
+  val downloadProtectionEnabled: Boolean = true,
+  // Joy Shield 1.1.0 & Hidden Developer Options
+  val joyShieldEnabled: Boolean = true,
+  val joyShieldProtectionLevel: JoyShieldProtectionLevel = JoyShieldProtectionLevel.ADVANCED,
+  val notificationProtectionEnabled: Boolean = true,
+  val notificationAllowedSites: Set<String> = emptySet(),
+  val thirdPartyScriptRestrictionEnabled: Boolean = false,
+  val enhancedFingerprintingProtection: Boolean = false,
+  val fpsOverlayEnabled: Boolean = false,
+  val verboseDebugLogging: Boolean = false,
+  val experimentalQuicHint: Boolean = false,
+  val privateTabsLockEnabled: Boolean = false,
+  val privateTabsPinHash: String = "",
 )
 
 class SettingsRepository(private val context: Context) {
@@ -109,6 +151,40 @@ class SettingsRepository(private val context: Context) {
     val BATTERY_SAVER_ENABLED = booleanPreferencesKey("battery_saver_enabled")
     val THEATER_MODE_ENABLED = booleanPreferencesKey("theater_mode_enabled")
     val BACKGROUND_AUDIO_ENABLED = booleanPreferencesKey("background_audio_enabled")
+    val HIGH_CONTRAST_ENABLED = booleanPreferencesKey("high_contrast_enabled")
+    val REDUCED_MOTION_ENABLED = booleanPreferencesKey("reduced_motion_enabled")
+    val COMPACT_DENSITY_ENABLED = booleanPreferencesKey("compact_density_enabled")
+    val DEVELOPER_MODE_UNLOCKED = booleanPreferencesKey("developer_mode_unlocked")
+    val WEBVIEW_DEBUGGING_ENABLED = booleanPreferencesKey("webview_debugging_enabled")
+
+    val JOY_CLOUD_SYNC_ENABLED = booleanPreferencesKey("joy_cloud_sync_enabled")
+    val JOY_CLOUD_SYNC_BOOKMARKS = booleanPreferencesKey("joy_cloud_sync_bookmarks")
+    val JOY_CLOUD_SYNC_SETTINGS = booleanPreferencesKey("joy_cloud_sync_settings")
+    val JOY_CLOUD_SYNC_SHIELD_PREFS = booleanPreferencesKey("joy_cloud_sync_shield_prefs")
+    val CRASHLYTICS_ENABLED = booleanPreferencesKey("crashlytics_enabled")
+    val PERFORMANCE_MONITORING_ENABLED = booleanPreferencesKey("performance_monitoring_enabled")
+    val NOTIFY_SECURITY_ALERTS = booleanPreferencesKey("notify_security_alerts")
+    val NOTIFY_BROWSER_UPDATES = booleanPreferencesKey("notify_browser_updates")
+    val NOTIFY_SYSTEM_ANNOUNCEMENTS = booleanPreferencesKey("notify_system_announcements")
+    val NOTIFY_ACCOUNT_EVENTS = booleanPreferencesKey("notify_account_events")
+    val JOY_SHIELD_AUTO_UPDATE_ENABLED = booleanPreferencesKey("joy_shield_auto_update_enabled")
+    val ANTI_JUDOL_ENABLED = booleanPreferencesKey("anti_judol_enabled")
+    val ANTI_SCAM_ENABLED = booleanPreferencesKey("anti_scam_enabled")
+    val ANTI_PHISHING_ENABLED = booleanPreferencesKey("anti_phishing_enabled")
+    val ANTI_TRACKER_ENABLED = booleanPreferencesKey("anti_tracker_enabled")
+    val ANTI_REDIRECT_ENABLED = booleanPreferencesKey("anti_redirect_enabled")
+    val DOWNLOAD_PROTECTION_ENABLED = booleanPreferencesKey("download_protection_enabled")
+    val JOY_SHIELD_ENABLED = booleanPreferencesKey("joy_shield_enabled")
+    val JOY_SHIELD_PROTECTION_LEVEL = stringPreferencesKey("joy_shield_protection_level")
+    val NOTIFICATION_PROTECTION_ENABLED = booleanPreferencesKey("notification_protection_enabled")
+    val NOTIFICATION_ALLOWED_SITES = stringSetPreferencesKey("notification_allowed_sites")
+    val THIRD_PARTY_SCRIPT_RESTRICTION = booleanPreferencesKey("third_party_script_restriction")
+    val ENHANCED_FINGERPRINT_PROTECTION = booleanPreferencesKey("enhanced_fingerprint_protection")
+    val FPS_OVERLAY_ENABLED = booleanPreferencesKey("fps_overlay_enabled")
+    val VERBOSE_DEBUG_LOGGING = booleanPreferencesKey("verbose_debug_logging")
+    val EXPERIMENTAL_QUIC_HINT = booleanPreferencesKey("experimental_quic_hint")
+    val PRIVATE_TABS_LOCK_ENABLED = booleanPreferencesKey("private_tabs_lock_enabled")
+    val PRIVATE_TABS_PIN_HASH = stringPreferencesKey("private_tabs_pin_hash")
   }
 
   val settingsFlow: Flow<BrowserSettings> =
@@ -116,7 +192,7 @@ class SettingsRepository(private val context: Context) {
       BrowserSettings(
         themeId =
           prefs[Keys.THEME_ID]?.let { name -> JoyThemeId.entries.firstOrNull { it.name == name } }
-            ?: JoyThemeId.LAVENDER,
+            ?: JoyThemeId.SYSTEM_ADAPTIVE,
         themeMode =
           prefs[Keys.THEME_MODE]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
             ?: ThemeMode.SYSTEM,
@@ -162,6 +238,43 @@ class SettingsRepository(private val context: Context) {
         batterySaverEnabled = prefs[Keys.BATTERY_SAVER_ENABLED] ?: false,
         theaterModeEnabled = prefs[Keys.THEATER_MODE_ENABLED] ?: false,
         backgroundAudioEnabled = prefs[Keys.BACKGROUND_AUDIO_ENABLED] ?: true,
+        highContrastEnabled = prefs[Keys.HIGH_CONTRAST_ENABLED] ?: false,
+        reducedMotionEnabled = prefs[Keys.REDUCED_MOTION_ENABLED] ?: false,
+        compactDensityEnabled = prefs[Keys.COMPACT_DENSITY_ENABLED] ?: false,
+        developerModeUnlocked = prefs[Keys.DEVELOPER_MODE_UNLOCKED] ?: false,
+        webViewDebuggingEnabled = prefs[Keys.WEBVIEW_DEBUGGING_ENABLED] ?: false,
+
+        joyCloudSyncEnabled = prefs[Keys.JOY_CLOUD_SYNC_ENABLED] ?: false,
+        joyCloudSyncBookmarks = prefs[Keys.JOY_CLOUD_SYNC_BOOKMARKS] ?: true,
+        joyCloudSyncSettings = prefs[Keys.JOY_CLOUD_SYNC_SETTINGS] ?: true,
+        joyCloudSyncShieldPrefs = prefs[Keys.JOY_CLOUD_SYNC_SHIELD_PREFS] ?: true,
+        crashlyticsEnabled = prefs[Keys.CRASHLYTICS_ENABLED] ?: true,
+        performanceMonitoringEnabled = prefs[Keys.PERFORMANCE_MONITORING_ENABLED] ?: true,
+        notifySecurityAlerts = prefs[Keys.NOTIFY_SECURITY_ALERTS] ?: true,
+        notifyBrowserUpdates = prefs[Keys.NOTIFY_BROWSER_UPDATES] ?: true,
+        notifySystemAnnouncements = prefs[Keys.NOTIFY_SYSTEM_ANNOUNCEMENTS] ?: true,
+        notifyAccountEvents = prefs[Keys.NOTIFY_ACCOUNT_EVENTS] ?: false,
+        joyShieldAutoUpdateEnabled = prefs[Keys.JOY_SHIELD_AUTO_UPDATE_ENABLED] ?: true,
+        antiJudolEnabled = prefs[Keys.ANTI_JUDOL_ENABLED] ?: true,
+        antiScamEnabled = prefs[Keys.ANTI_SCAM_ENABLED] ?: true,
+        antiPhishingEnabled = prefs[Keys.ANTI_PHISHING_ENABLED] ?: true,
+        antiTrackerEnabled = prefs[Keys.ANTI_TRACKER_ENABLED] ?: true,
+        antiRedirectEnabled = prefs[Keys.ANTI_REDIRECT_ENABLED] ?: true,
+        downloadProtectionEnabled = prefs[Keys.DOWNLOAD_PROTECTION_ENABLED] ?: true,
+        joyShieldEnabled = prefs[Keys.JOY_SHIELD_ENABLED] ?: true,
+        joyShieldProtectionLevel =
+          prefs[Keys.JOY_SHIELD_PROTECTION_LEVEL]?.let { name ->
+            JoyShieldProtectionLevel.entries.firstOrNull { it.name == name }
+          } ?: JoyShieldProtectionLevel.ADVANCED,
+        notificationProtectionEnabled = prefs[Keys.NOTIFICATION_PROTECTION_ENABLED] ?: true,
+        notificationAllowedSites = prefs[Keys.NOTIFICATION_ALLOWED_SITES] ?: emptySet(),
+        thirdPartyScriptRestrictionEnabled = prefs[Keys.THIRD_PARTY_SCRIPT_RESTRICTION] ?: false,
+        enhancedFingerprintingProtection = prefs[Keys.ENHANCED_FINGERPRINT_PROTECTION] ?: false,
+        fpsOverlayEnabled = prefs[Keys.FPS_OVERLAY_ENABLED] ?: false,
+        verboseDebugLogging = prefs[Keys.VERBOSE_DEBUG_LOGGING] ?: false,
+        experimentalQuicHint = prefs[Keys.EXPERIMENTAL_QUIC_HINT] ?: false,
+        privateTabsLockEnabled = prefs[Keys.PRIVATE_TABS_LOCK_ENABLED] ?: false,
+        privateTabsPinHash = prefs[Keys.PRIVATE_TABS_PIN_HASH] ?: "",
       )
     }
 
@@ -359,8 +472,193 @@ class SettingsRepository(private val context: Context) {
     }
   }
 
+  suspend fun updateAccessibilitySettings(
+    highContrast: Boolean? = null,
+    reducedMotion: Boolean? = null,
+    compactDensity: Boolean? = null,
+  ) {
+    context.joySettingsDataStore.edit { prefs ->
+      highContrast?.let { prefs[Keys.HIGH_CONTRAST_ENABLED] = it }
+      reducedMotion?.let { prefs[Keys.REDUCED_MOTION_ENABLED] = it }
+      compactDensity?.let { prefs[Keys.COMPACT_DENSITY_ENABLED] = it }
+    }
+  }
+
+  suspend fun updateDeveloperSettings(
+    unlocked: Boolean? = null,
+    webViewDebugging: Boolean? = null,
+  ) {
+    context.joySettingsDataStore.edit { prefs ->
+      unlocked?.let { prefs[Keys.DEVELOPER_MODE_UNLOCKED] = it }
+      webViewDebugging?.let { prefs[Keys.WEBVIEW_DEBUGGING_ENABLED] = it }
+    }
+  }
+
+
+
+  suspend fun updateJoyCloudSettings(
+    cloudSyncEnabled: Boolean? = null,
+    syncBookmarks: Boolean? = null,
+    syncSettings: Boolean? = null,
+    syncShieldPrefs: Boolean? = null,
+    autoUpdateShield: Boolean? = null,
+  ) {
+    context.joySettingsDataStore.edit { prefs ->
+      cloudSyncEnabled?.let { prefs[Keys.JOY_CLOUD_SYNC_ENABLED] = it }
+      syncBookmarks?.let { prefs[Keys.JOY_CLOUD_SYNC_BOOKMARKS] = it }
+      syncSettings?.let { prefs[Keys.JOY_CLOUD_SYNC_SETTINGS] = it }
+      syncShieldPrefs?.let { prefs[Keys.JOY_CLOUD_SYNC_SHIELD_PREFS] = it }
+      autoUpdateShield?.let { prefs[Keys.JOY_SHIELD_AUTO_UPDATE_ENABLED] = it }
+    }
+  }
+
+  suspend fun updateTelemetrySettings(
+    crashlyticsEnabled: Boolean? = null,
+    performanceMonitoringEnabled: Boolean? = null,
+  ) {
+    context.joySettingsDataStore.edit { prefs ->
+      crashlyticsEnabled?.let { prefs[Keys.CRASHLYTICS_ENABLED] = it }
+      performanceMonitoringEnabled?.let { prefs[Keys.PERFORMANCE_MONITORING_ENABLED] = it }
+    }
+  }
+
+  suspend fun updateNotificationSettings(
+    securityAlerts: Boolean? = null,
+    browserUpdates: Boolean? = null,
+    systemAnnouncements: Boolean? = null,
+    accountEvents: Boolean? = null,
+  ) {
+    context.joySettingsDataStore.edit { prefs ->
+      securityAlerts?.let { prefs[Keys.NOTIFY_SECURITY_ALERTS] = it }
+      browserUpdates?.let { prefs[Keys.NOTIFY_BROWSER_UPDATES] = it }
+      systemAnnouncements?.let { prefs[Keys.NOTIFY_SYSTEM_ANNOUNCEMENTS] = it }
+      accountEvents?.let { prefs[Keys.NOTIFY_ACCOUNT_EVENTS] = it }
+    }
+  }
+
+  suspend fun updateJoyShieldCategories(
+    antiJudol: Boolean? = null,
+    antiScam: Boolean? = null,
+    antiPhishing: Boolean? = null,
+    antiTracker: Boolean? = null,
+    antiRedirect: Boolean? = null,
+    downloadProtection: Boolean? = null,
+  ) {
+    context.joySettingsDataStore.edit { prefs ->
+      antiJudol?.let { prefs[Keys.ANTI_JUDOL_ENABLED] = it }
+      antiScam?.let { prefs[Keys.ANTI_SCAM_ENABLED] = it }
+      antiPhishing?.let { prefs[Keys.ANTI_PHISHING_ENABLED] = it }
+      antiTracker?.let { prefs[Keys.ANTI_TRACKER_ENABLED] = it }
+      antiRedirect?.let { prefs[Keys.ANTI_REDIRECT_ENABLED] = it }
+      downloadProtection?.let { prefs[Keys.DOWNLOAD_PROTECTION_ENABLED] = it }
+    }
+  }
+
+  suspend fun setJoyShieldMasterEnabled(enabled: Boolean) {
+    context.joySettingsDataStore.edit { prefs ->
+      prefs[Keys.JOY_SHIELD_ENABLED] = enabled
+      prefs[Keys.AD_BLOCK_ENABLED] = enabled
+    }
+  }
+
+  suspend fun applyProtectionLevel(level: JoyShieldProtectionLevel) {
+    context.joySettingsDataStore.edit { prefs ->
+      prefs[Keys.JOY_SHIELD_ENABLED] = true
+      prefs[Keys.JOY_SHIELD_PROTECTION_LEVEL] = level.name
+      prefs[Keys.AD_BLOCK_ENABLED] = true
+      prefs[Keys.ANTI_JUDOL_ENABLED] = true
+      prefs[Keys.ANTI_SCAM_ENABLED] = true
+      prefs[Keys.ANTI_PHISHING_ENABLED] = true
+      prefs[Keys.BLOCK_POPUPS] = true
+      prefs[Keys.DOWNLOAD_PROTECTION_ENABLED] = true
+      when (level) {
+        JoyShieldProtectionLevel.STANDARD -> {
+          prefs[Keys.AGGRESSIVE_AD_BLOCK] = false
+          prefs[Keys.STRICT_MAX_SHIELD] = false
+          prefs[Keys.ANTI_TRACKER_ENABLED] = false
+          prefs[Keys.ANTI_REDIRECT_ENABLED] = false
+          prefs[Keys.NOTIFICATION_PROTECTION_ENABLED] = false
+          prefs[Keys.THIRD_PARTY_SCRIPT_RESTRICTION] = false
+          prefs[Keys.ENHANCED_FINGERPRINT_PROTECTION] = false
+        }
+        JoyShieldProtectionLevel.ADVANCED -> {
+          prefs[Keys.AGGRESSIVE_AD_BLOCK] = true
+          prefs[Keys.STRICT_MAX_SHIELD] = false
+          prefs[Keys.ANTI_TRACKER_ENABLED] = true
+          prefs[Keys.ANTI_REDIRECT_ENABLED] = true
+          prefs[Keys.NOTIFICATION_PROTECTION_ENABLED] = true
+          prefs[Keys.THIRD_PARTY_SCRIPT_RESTRICTION] = false
+          prefs[Keys.ENHANCED_FINGERPRINT_PROTECTION] = false
+        }
+        JoyShieldProtectionLevel.MAXIMUM -> {
+          prefs[Keys.AGGRESSIVE_AD_BLOCK] = true
+          prefs[Keys.STRICT_MAX_SHIELD] = true
+          prefs[Keys.ANTI_TRACKER_ENABLED] = true
+          prefs[Keys.ANTI_REDIRECT_ENABLED] = true
+          prefs[Keys.NOTIFICATION_PROTECTION_ENABLED] = true
+          prefs[Keys.THIRD_PARTY_SCRIPT_RESTRICTION] = true
+          prefs[Keys.ENHANCED_FINGERPRINT_PROTECTION] = true
+        }
+      }
+    }
+  }
+
+  suspend fun updateNotificationProtection(enabled: Boolean) {
+    context.joySettingsDataStore.edit { it[Keys.NOTIFICATION_PROTECTION_ENABLED] = enabled }
+  }
+
+  suspend fun addNotificationAllowedSite(domain: String) {
+    val clean = com.example.dns.AdBlocker.normalizeDomain(domain)
+    if (clean.isBlank()) return
+    context.joySettingsDataStore.edit { prefs ->
+      prefs[Keys.NOTIFICATION_ALLOWED_SITES] = (prefs[Keys.NOTIFICATION_ALLOWED_SITES] ?: emptySet()) + clean
+    }
+  }
+
+  suspend fun removeNotificationAllowedSite(domain: String) {
+    context.joySettingsDataStore.edit { prefs ->
+      prefs[Keys.NOTIFICATION_ALLOWED_SITES] = (prefs[Keys.NOTIFICATION_ALLOWED_SITES] ?: emptySet()) - domain
+    }
+  }
+
+  suspend fun updateDeveloperFlags(
+    fpsOverlay: Boolean? = null,
+    verboseLogging: Boolean? = null,
+    experimentalQuic: Boolean? = null,
+  ) {
+    context.joySettingsDataStore.edit { prefs ->
+      fpsOverlay?.let { prefs[Keys.FPS_OVERLAY_ENABLED] = it }
+      verboseLogging?.let { prefs[Keys.VERBOSE_DEBUG_LOGGING] = it }
+      experimentalQuic?.let { prefs[Keys.EXPERIMENTAL_QUIC_HINT] = it }
+    }
+  }
+
+  suspend fun resetJoyShieldDefaults() {
+    applyProtectionLevel(JoyShieldProtectionLevel.ADVANCED)
+  }
+
+  suspend fun resetDeveloperPreferences() {
+    context.joySettingsDataStore.edit { prefs ->
+      prefs[Keys.WEBVIEW_DEBUGGING_ENABLED] = false
+      prefs[Keys.FPS_OVERLAY_ENABLED] = false
+      prefs[Keys.VERBOSE_DEBUG_LOGGING] = false
+      prefs[Keys.EXPERIMENTAL_QUIC_HINT] = false
+    }
+  }
+
   suspend fun saveStandardTabsJson(json: String) {
     context.joySettingsDataStore.edit { it[Keys.SAVED_STANDARD_TABS_JSON] = json }
+  }
+
+  suspend fun updatePrivateTabsLock(enabled: Boolean, rawPin: String? = null) {
+    context.joySettingsDataStore.edit { prefs ->
+      prefs[Keys.PRIVATE_TABS_LOCK_ENABLED] = enabled
+      if (rawPin != null && rawPin.isNotBlank()) {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        val hash = md.digest(rawPin.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        prefs[Keys.PRIVATE_TABS_PIN_HASH] = hash
+      }
+    }
   }
 
   suspend fun restoreDefaults() {

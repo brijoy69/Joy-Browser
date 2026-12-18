@@ -17,36 +17,40 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Newspaper
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Translate
@@ -66,6 +70,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,7 +96,10 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.ShortcutEntity
 import com.example.ui.MainNavDestination
+import com.example.ui.theme.JoyRadius
+import com.example.ui.theme.JoySpacing
 import com.example.ui.theme.JoyThemeId
+import com.example.ui.theme.LocalJoyExtraColors
 import com.example.ui.theme.ThemeMode
 
 @Composable
@@ -140,15 +149,19 @@ fun BentoCard(
   containerColor: Color = MaterialTheme.colorScheme.surface,
   borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
   onClick: (() -> Unit)? = null,
-  contentPadding: PaddingValues = PaddingValues(16.dp),
+  contentPadding: PaddingValues = PaddingValues(JoySpacing.LG),
   content: @Composable ColumnScope.() -> Unit,
 ) {
+  val extra = LocalJoyExtraColors.current
+  val effectiveBorder =
+    if (extra.highContrast) MaterialTheme.colorScheme.outline
+    else borderColor
   Surface(
     modifier = modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-    shape = MaterialTheme.shapes.large,
+    shape = RoundedCornerShape(JoyRadius.Card),
     color = containerColor,
-    border = BorderStroke(1.dp, borderColor),
-    tonalElevation = 1.dp,
+    border = BorderStroke(if (extra.highContrast) 1.5.dp else 1.dp, effectiveBorder),
+    tonalElevation = if (extra.isAmoled) 0.dp else 1.dp,
   ) {
     Column(modifier = Modifier.padding(contentPadding), content = content)
   }
@@ -165,16 +178,18 @@ fun JoySearchBar(
   onVoiceSearchClick: () -> Unit,
   placeholder: String,
   isPrivate: Boolean = false,
+  clipboardText: String? = null,
+  onPasteAndGo: ((String) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier.fillMaxWidth()) {
     Surface(
-      shape = RoundedCornerShape(28.dp),
+      shape = RoundedCornerShape(JoyRadius.SearchBar),
       color = MaterialTheme.colorScheme.surface,
       border =
         BorderStroke(
           1.2.dp,
-          if (isPrivate) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+          if (isPrivate) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
           else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
         ),
       tonalElevation = 2.dp,
@@ -254,9 +269,50 @@ fun JoySearchBar(
       }
     }
 
+    // Clipboard Paste & Go suggestion banner
+    if (query.isEmpty() && !clipboardText.isNullOrBlank() && onPasteAndGo != null) {
+      Spacer(modifier = Modifier.height(JoySpacing.SM))
+      Surface(
+        shape = RoundedCornerShape(JoyRadius.SmallButton),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+        modifier =
+          Modifier.fillMaxWidth()
+            .clickable { onPasteAndGo(clipboardText) }
+            .testTag("clipboard_paste_and_go"),
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Default.ContentPaste,
+            contentDescription = "Paste and Go",
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(
+            text = "Paste & Go: ${clipboardText.take(44)}",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+          )
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp),
+          )
+        }
+      }
+    }
+
     AnimatedVisibility(visible = suggestions.isNotEmpty()) {
       Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(JoyRadius.Card),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
         tonalElevation = 3.dp,
@@ -309,7 +365,7 @@ fun GoogleShortcutTile(
     horizontalAlignment = Alignment.CenterHorizontally,
     modifier =
       modifier
-        .clip(MaterialTheme.shapes.medium)
+        .clip(RoundedCornerShape(JoyRadius.SmallButton))
         .combinedClickable(onClick = onClick, onLongClick = onLongClick)
         .padding(vertical = 8.dp, horizontal = 4.dp)
         .testTag("shortcut_tile_${shortcut.iconKey}"),
@@ -433,6 +489,81 @@ fun JoyBottomNavBar(
   }
 }
 
+@Composable
+fun JoyNavRail(
+  currentNav: MainNavDestination,
+  tabCount: Int,
+  hasPrivateTabs: Boolean,
+  onSelect: (MainNavDestination) -> Unit,
+) {
+  NavigationRail(
+    containerColor = MaterialTheme.colorScheme.surface,
+    modifier = Modifier.fillMaxHeight().statusBarsPadding().navigationBarsPadding(),
+    header = {
+      Box(modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) {
+        JoyLogoMark(size = 36.dp)
+      }
+    },
+  ) {
+    NavigationRailItem(
+      selected = currentNav == MainNavDestination.HOME,
+      onClick = { onSelect(MainNavDestination.HOME) },
+      icon = {
+        Icon(
+          if (currentNav == MainNavDestination.HOME) Icons.Filled.Home else Icons.Outlined.Home,
+          contentDescription = stringResource(R.string.nav_home),
+        )
+      },
+      label = { Text(stringResource(R.string.nav_home)) },
+    )
+    NavigationRailItem(
+      selected = currentNav == MainNavDestination.TABS,
+      onClick = { onSelect(MainNavDestination.TABS) },
+      icon = {
+        BadgedBox(
+          badge = {
+            Badge(
+              containerColor =
+                if (hasPrivateTabs) Color(0xFF8B5CF6) else MaterialTheme.colorScheme.primary,
+              contentColor = Color.White,
+            ) {
+              Text(tabCount.toString())
+            }
+          }
+        ) {
+          Icon(
+            if (currentNav == MainNavDestination.TABS) Icons.Filled.Tab else Icons.Outlined.Tab,
+            contentDescription = stringResource(R.string.nav_tabs),
+          )
+        }
+      },
+      label = { Text(stringResource(R.string.nav_tabs)) },
+    )
+    NavigationRailItem(
+      selected = currentNav == MainNavDestination.BOOKMARKS,
+      onClick = { onSelect(MainNavDestination.BOOKMARKS) },
+      icon = {
+        Icon(
+          if (currentNav == MainNavDestination.BOOKMARKS) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+          contentDescription = stringResource(R.string.nav_bookmarks),
+        )
+      },
+      label = { Text(stringResource(R.string.nav_bookmarks)) },
+    )
+    NavigationRailItem(
+      selected = currentNav == MainNavDestination.SETTINGS,
+      onClick = { onSelect(MainNavDestination.SETTINGS) },
+      icon = {
+        Icon(
+          if (currentNav == MainNavDestination.SETTINGS) Icons.Filled.Settings else Icons.Outlined.Settings,
+          contentDescription = stringResource(R.string.nav_settings),
+        )
+      },
+      label = { Text(stringResource(R.string.nav_settings)) },
+    )
+  }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ThemeSelectorSheet(
@@ -444,27 +575,34 @@ fun ThemeSelectorSheet(
 ) {
   ModalBottomSheet(onDismissRequest = onDismiss) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+      modifier =
+        Modifier.fillMaxWidth()
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 20.dp)
+          .padding(bottom = 32.dp),
     ) {
       Text(
-        text = "Appearance & Pastel Themes",
+        text = "Joy Theme Engine",
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
       )
       Spacer(modifier = Modifier.height(4.dp))
       Text(
-        text = "Choose from 9 Joy Browser themes and light/dark mode.",
+        text = "15 curated themes & 4 adaptive appearance modes. Instant live switching.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Spacer(modifier = Modifier.height(14.dp))
 
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
         ThemeMode.entries.forEach { mode ->
           FilterChip(
             selected = selectedMode == mode,
             onClick = { onSelectMode(mode) },
-            label = { Text(mode.label.removeSuffix(" Mode").removeSuffix(" Default")) },
+            label = { Text(mode.shortLabel) },
             leadingIcon =
               if (selectedMode == mode) {
                 { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
@@ -483,7 +621,7 @@ fun ThemeSelectorSheet(
         JoyThemeId.entries.forEach { theme ->
           val isSelected = theme == selectedTheme
           Surface(
-            shape = MaterialTheme.shapes.medium,
+            shape = RoundedCornerShape(JoyRadius.Card),
             color =
               if (isSelected) MaterialTheme.colorScheme.primaryContainer
               else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -504,22 +642,29 @@ fun ThemeSelectorSheet(
             ) {
               Box(
                 modifier =
-                  Modifier.size(24.dp)
+                  Modifier.size(26.dp)
                     .clip(CircleShape)
                     .background(theme.swatchPrimary)
                     .border(2.dp, theme.swatchAccent, CircleShape),
                 contentAlignment = Alignment.Center,
               ) {
                 Box(
-                  modifier = Modifier.size(10.dp).clip(CircleShape).background(theme.swatchAccent)
+                  modifier = Modifier.size(11.dp).clip(CircleShape).background(theme.swatchAccent)
                 )
               }
               Spacer(modifier = Modifier.width(8.dp))
-              Text(
-                text = theme.displayName,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-              )
+              Column {
+                Text(
+                  text = theme.displayName,
+                  style = MaterialTheme.typography.labelLarge,
+                  color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                  text = theme.subtitle,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
             }
           }
         }

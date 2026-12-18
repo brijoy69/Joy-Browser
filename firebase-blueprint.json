@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Server-managed global configuration and security policy metadata.",
+      "type": "object",
+      "properties": {
+        "latestBrowserVersion": { "type": "string" },
+        "minimumSupportedVersion": { "type": "string" },
+        "securityDatabaseVersion": { "type": "integer" },
+        "securityUpdateIntervalHours": { "type": "integer" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["latestBrowserVersion", "minimumSupportedVersion", "securityDatabaseVersion", "maintenanceMode", "updatedAt"]
+    },
+    "ThreatIntelligenceBundle": {
+      "title": "ThreatIntelligenceBundle",
+      "description": "Cryptographically signed Joy Shield threat domain bundle for offline-first filtering.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "version": { "type": "integer" },
+        "previousVersion": { "type": "integer" },
+        "domains": { "type": "array", "items": { "type": "string" } },
+        "removedDomains": { "type": "array", "items": { "type": "string" } },
+        "sha256": { "type": "string" },
+        "signature": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "version", "domains", "sha256", "signature", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Optional signed-in Joy Cloud user profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "cloudSyncEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "UserBookmark": {
+      "title": "UserBookmark",
+      "description": "Synced standard bookmark owned by authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "folder": { "type": "string" },
+        "pinnedToHome": { "type": "boolean" },
+        "isReadingList": { "type": "boolean" },
+        "isRead": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "url", "folder", "pinnedToHome", "isReadingList", "isRead", "sortOrder", "updatedAt"]
+    },
+    "UserSyncDoc": {
+      "title": "UserSyncDoc",
+      "description": "Synced settings, preferences, theme, or Joy Shield prefs (strictly excludes history and private tabs).",
+      "type": "object",
+      "properties": {
+        "docType": { "type": "string", "enum": ["settings", "preferences", "theme", "joy_shield_prefs", "notifications"] },
+        "payloadJson": { "type": "string" },
+        "schemaVersion": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docType", "payloadJson", "schemaVersion", "updatedAt"]
+    },
+    "SecurityReport": {
+      "title": "SecurityReport",
+      "description": "User-submitted suspicious domain report (host only, zero browsing history or sensitive tokens).",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string" },
+        "reporterUid": { "type": "string" },
+        "reportedHost": { "type": "string" },
+        "category": { "type": "string", "enum": ["malware", "phishing", "scam", "gambling", "redirect", "ad", "tracker", "download"] },
+        "reason": { "type": "string" },
+        "clientVersion": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportId", "reporterUid", "reportedHost", "category", "reason", "clientVersion", "status", "createdAt"]
+    },
+    "DeviceInstallation": {
+      "title": "DeviceInstallation",
+      "description": "Authenticated device registration for push update notifications.",
+      "type": "object",
+      "properties": {
+        "installationId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "securityDbVersion": { "type": "integer" },
+        "notificationsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["installationId", "ownerUid", "appVersion", "securityDbVersion", "notificationsEnabled", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Server-published Joy Browser release notes or security advisory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "channel": { "type": "string" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "channel", "publishedAt"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/app_config/{docId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Read-only browser remote configuration metadata."
+    },
+    "/threat_intelligence/{categoryId}": {
+      "schema": { "$ref": "#/entities/ThreatIntelligenceBundle" },
+      "description": "Read-only signed Joy Shield threat database categories and version manifest."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Optional Joy Cloud user profile."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/UserBookmark" },
+      "description": "Synced standard bookmarks owned by userId."
+    },
+    "/users/{userId}/sync_docs/{docType}": {
+      "schema": { "$ref": "#/entities/UserSyncDoc" },
+      "description": "Synced settings/preferences/theme/Joy Shield prefs owned by userId."
+    },
+    "/security_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SecurityReport" },
+      "description": "User-submitted host-only threat reports processed server-side."
+    },
+    "/device_installations/{installationId}": {
+      "schema": { "$ref": "#/entities/DeviceInstallation" },
+      "description": "Authenticated device installation registry."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Read-only system announcements."
+    }
+  }
+}

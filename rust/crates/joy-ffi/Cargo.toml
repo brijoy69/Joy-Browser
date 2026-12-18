@@ -1,0 +1,29 @@
+[package]
+name = "joy-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "joy_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+joy-core.workspace = true
+joy-security.workspace = true
+joy-network.workspace = true
+joy-download.workspace = true
+joy-storage.workspace = true
+joy-tabs.workspace = true
+joy-performance.workspace = true
+joy-diagnostics.workspace = true
+joy-devtools.workspace = true
+joy-firebase.workspace = true
+
+[lints]
+workspace = true

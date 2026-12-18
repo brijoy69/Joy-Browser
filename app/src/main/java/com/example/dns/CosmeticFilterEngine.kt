@@ -258,6 +258,9 @@ object CosmeticFilterEngine {
     strictMaxMode: Boolean,
     blockPopups: Boolean,
     aiSelectors: Collection<String> = emptySet(),
+    notificationProtection: Boolean = true,
+    notificationAllowed: Boolean = false,
+    fingerprintingProtection: Boolean = false,
   ): String {
     val sanitizedBase = BASE_COSMETIC_CSS.trim().replace("\n", " ").replace(Regex("\\s+"), " ")
     val sanitizedStrict =
@@ -302,7 +305,7 @@ object CosmeticFilterEngine {
 
           var adUrlRegex = /(popads|popcash|propeller|adsterra|effectivegatecpm|profitableratecpm|highperformanceformat|topcreativeformat|exoclick|juicyads|clickadu|hilltopads|admaven|galaksion|evadav|adcash|doubleclick|googlesyndication|aclk|taboola|outbrain|mgid|shorte\.st|adf\.ly|safelinku|linkvertise|slot-gacor|maxwin|judol|clickid=|zoneid=|\/afu\.php)/i;
 
-          // Popup, popunder & notification spam blocker
+          // Pop-up & popunder blocker
           if ($blockPopups && !window.__joyPopupGuard) {
             window.__joyPopupGuard = true;
             var origOpen = window.open;
@@ -310,17 +313,41 @@ object CosmeticFilterEngine {
               var u = url ? String(url) : '';
               if (!u || u === 'about:blank' || adUrlRegex.test(u) || $strictMaxMode) {
                 reportBlocked(1);
+                if (window.JoyShieldBridge && window.JoyShieldBridge.onPopupBlocked) {
+                  try { window.JoyShieldBridge.onPopupBlocked(u); } catch (e) {}
+                }
                 return null;
               }
               return origOpen ? origOpen.apply(window, arguments) : null;
             };
+          }
+
+          // Notification permission request spam guard (controllable + site allowlist)
+          if ($notificationProtection && !$notificationAllowed && !window.__joyNotifyGuard) {
+            window.__joyNotifyGuard = true;
             if (window.Notification && window.Notification.requestPermission) {
               try {
                 window.Notification.requestPermission = function() {
+                  if (window.JoyShieldBridge && window.JoyShieldBridge.onNotificationBlocked) {
+                    try { window.JoyShieldBridge.onNotificationBlocked(location.hostname || ''); } catch (e) {}
+                  }
                   return Promise.resolve('denied');
                 };
               } catch (e) {}
             }
+          }
+
+          // Subtle Maximum-mode anti-fingerprinting hardening (hardwareConcurrency / deviceMemory clamp)
+          if ($fingerprintingProtection && !window.__joyFingerprintGuard) {
+            window.__joyFingerprintGuard = true;
+            try {
+              if (navigator && Object.defineProperty) {
+                Object.defineProperty(navigator, 'hardwareConcurrency', { get: function() { return 4; } });
+                if ('deviceMemory' in navigator) {
+                  Object.defineProperty(navigator, 'deviceMemory', { get: function() { return 4; } });
+                }
+              }
+            } catch (e) {}
           }
 
           // Strict click-capture hijack guard (kills invisible overlays, video click-traps & ad redirects)

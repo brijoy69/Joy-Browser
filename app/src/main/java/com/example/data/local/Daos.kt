@@ -14,20 +14,23 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BookmarkDao {
-  @Query("SELECT * FROM bookmarks ORDER BY sortOrder ASC, createdAt DESC")
+  @Query("SELECT * FROM bookmarks WHERE isReadingList = 0 ORDER BY sortOrder ASC, createdAt DESC")
   fun observeAll(): Flow<List<BookmarkEntity>>
 
-  @Query("SELECT * FROM bookmarks WHERE pinnedToHome = 1 ORDER BY sortOrder ASC, createdAt DESC")
+  @Query("SELECT * FROM bookmarks WHERE isReadingList = 1 ORDER BY isRead ASC, createdAt DESC")
+  fun observeReadingList(): Flow<List<BookmarkEntity>>
+
+  @Query("SELECT * FROM bookmarks WHERE pinnedToHome = 1 AND isReadingList = 0 ORDER BY sortOrder ASC, createdAt DESC")
   fun observePinned(): Flow<List<BookmarkEntity>>
 
   @Query("SELECT * FROM bookmarks ORDER BY sortOrder ASC, createdAt DESC")
   suspend fun getAllOnce(): List<BookmarkEntity>
 
-  @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE url = :url)")
+  @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE url = :url AND isReadingList = 0)")
   fun observeIsBookmarked(url: String): Flow<Boolean>
 
-  @Query("SELECT * FROM bookmarks WHERE url = :url LIMIT 1")
-  suspend fun findByUrl(url: String): BookmarkEntity?
+  @Query("SELECT * FROM bookmarks WHERE url = :url AND isReadingList = :isReadingList LIMIT 1")
+  suspend fun findByUrl(url: String, isReadingList: Boolean = false): BookmarkEntity?
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insert(bookmark: BookmarkEntity): Long

@@ -12,6 +12,8 @@ data class BookmarkEntity(
   val url: String,
   val folder: String = "General",
   val pinnedToHome: Boolean = false,
+  val isReadingList: Boolean = false,
+  val isRead: Boolean = false,
   val sortOrder: Int = 0,
   val createdAt: Long = System.currentTimeMillis(),
 )
@@ -61,6 +63,9 @@ data class DownloadEntity(
   val etaSeconds: Long = -1L,
   val errorMessage: String? = null,
   val supportsRange: Boolean = false,
+  val sha256Hash: String = "",
+  val safetyStatusLabel: String = "",
+  val filePath: String = "",
 )
 
 @Serializable

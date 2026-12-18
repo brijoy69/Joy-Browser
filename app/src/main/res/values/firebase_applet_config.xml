@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-joybrows-2dfdffd2-4f7d-418a-931a-c3ef75e0bb69</string>
     <string name="recaptcha_site_key" translatable="false">6LcHcEkuAAAAAEKWtxKLwzMmvswNvQ4sy0YQZHRr</string>
 </resources>

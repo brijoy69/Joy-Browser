@@ -115,7 +115,27 @@ fun HistoryScreen(
       }
     }
 
-  val formatter = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
+  val formatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+  val fullFormatter = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
+  val groupedHistory =
+    remember(filtered) {
+      val cal = java.util.Calendar.getInstance()
+      cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+      cal.set(java.util.Calendar.MINUTE, 0)
+      cal.set(java.util.Calendar.SECOND, 0)
+      cal.set(java.util.Calendar.MILLISECOND, 0)
+      val todayStart = cal.timeInMillis
+      val yesterdayStart = todayStart - 86_400_000L
+
+      val today = filtered.filter { it.visitedAt >= todayStart }
+      val yesterday = filtered.filter { it.visitedAt in yesterdayStart until todayStart }
+      val earlier = filtered.filter { it.visitedAt < yesterdayStart }
+      listOf(
+        "Today" to today,
+        "Yesterday" to yesterday,
+        "Earlier" to earlier,
+      ).filter { it.second.isNotEmpty() }
+    }
 
   Scaffold(
     topBar = {
@@ -192,66 +212,80 @@ fun HistoryScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier.fillMaxWidth().weight(1f),
           ) {
-            items(filtered, key = { it.id }) { entry ->
-              val isSelected = entry.id in selectedIds
-              Surface(
-                shape = MaterialTheme.shapes.medium,
-                color =
-                  if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                  else MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
-                modifier =
-                  Modifier.fillMaxWidth().clickable {
-                    if (selectedIds.isNotEmpty()) {
-                      selectedIds =
-                        if (isSelected) selectedIds - entry.id else selectedIds + entry.id
-                    } else {
-                      onOpenUrl(entry.url)
-                    }
-                  },
-              ) {
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier = Modifier.fillMaxWidth().padding(start = 6.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            groupedHistory.forEach { (sectionLabel, sectionEntries) ->
+              item(key = "header_$sectionLabel") {
+                Text(
+                  text = sectionLabel.uppercase(),
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.Bold,
+                  color = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 4.dp),
+                )
+              }
+              items(sectionEntries, key = { it.id }) { entry ->
+                val isSelected = entry.id in selectedIds
+                val timeText =
+                  if (sectionLabel == "Earlier") fullFormatter.format(Date(entry.visitedAt))
+                  else formatter.format(Date(entry.visitedAt))
+                Surface(
+                  shape = MaterialTheme.shapes.medium,
+                  color =
+                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    else MaterialTheme.colorScheme.surface,
+                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                  modifier =
+                    Modifier.fillMaxWidth().clickable {
+                      if (selectedIds.isNotEmpty()) {
+                        selectedIds =
+                          if (isSelected) selectedIds - entry.id else selectedIds + entry.id
+                      } else {
+                        onOpenUrl(entry.url)
+                      }
+                    },
                 ) {
-                  IconButton(
-                    onClick = {
-                      selectedIds =
-                        if (isSelected) selectedIds - entry.id else selectedIds + entry.id
-                    }
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(start = 6.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                   ) {
-                    Icon(
-                      imageVector =
-                        if (isSelected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
-                      contentDescription = "Select entry",
-                      tint =
-                        if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                      modifier = Modifier.size(20.dp),
-                    )
-                  }
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                      text = entry.title,
-                      style = MaterialTheme.typography.titleMedium,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                      text = "${entry.domain} · ${formatter.format(Date(entry.visitedAt))}",
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                    )
-                  }
-                  IconButton(onClick = { onDeleteEntry(entry.id) }) {
-                    Icon(
-                      Icons.Default.Delete,
-                      contentDescription = "Delete history entry",
-                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                      modifier = Modifier.size(18.dp),
-                    )
+                    IconButton(
+                      onClick = {
+                        selectedIds =
+                          if (isSelected) selectedIds - entry.id else selectedIds + entry.id
+                      }
+                    ) {
+                      Icon(
+                        imageVector =
+                          if (isSelected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                        contentDescription = "Select entry",
+                        tint =
+                          if (isSelected) MaterialTheme.colorScheme.primary
+                          else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                      )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text(
+                        text = entry.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                      Text(
+                        text = "${entry.domain} · $timeText",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                    }
+                    IconButton(onClick = { onDeleteEntry(entry.id) }) {
+                      Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Delete history entry",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                      )
+                    }
                   }
                 }
               }
@@ -896,6 +930,28 @@ private fun DownloadCardItem(
               color = MaterialTheme.colorScheme.primary,
             )
           }
+        }
+      }
+
+      if (status == DownloadStatus.COMPLETED && (item.sha256Hash.isNotBlank() || item.safetyStatusLabel.isNotBlank())) {
+        Spacer(modifier = Modifier.height(6.dp))
+        if (item.sha256Hash.isNotBlank()) {
+          Text(
+            text = "SHA-256: ${item.sha256Hash.take(24)}…",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        if (item.safetyStatusLabel.isNotBlank()) {
+          Text(
+            text = item.safetyStatusLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
         }
       }
 

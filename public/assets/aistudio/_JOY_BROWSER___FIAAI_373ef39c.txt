@@ -1,0 +1,956 @@
+﻿JOY BROWSER — FIAAI
+
+MAJOR UPDATE PATCHNOTE v3.0
+
+Project: FiaAI Living AI Companion
+
+Tagline: Your Intelligent Digital Companion
+AI Engine: Google Gemini API
+Browser Engine: Chromium
+Core Architecture: Rust
+Target Platform: Android
+Character System: 2D/3D Rigged Avatar + VTuber-style Interaction
+
+---
+
+1. PROJECT OVERVIEW
+
+FiaAI dikembangkan menjadi AI Companion interaktif yang memiliki karakter visual, kepribadian, ekspresi, animasi, suara, dan kemampuan membantu aktivitas pengguna secara nyata.
+
+FiaAI bukan sekadar chatbot biasa dengan gambar robot di layar.
+
+FiaAI harus terasa seperti karakter AI yang hidup di dalam Joy Browser.
+
+Karakter dapat:
+
+- Berbicara dengan pengguna.
+- Menampilkan ekspresi wajah sesuai konteks.
+- Menggerakkan mata, kepala, tangan, dan tubuh.
+- Melakukan lip-sync mengikuti suara.
+- Bereaksi terhadap pesan pengguna.
+- Memiliki animasi idle ketika tidak digunakan.
+- Menunjukkan ekspresi saat berpikir.
+- Memiliki suara dan karakter komunikasi tersendiri.
+- Membantu aktivitas browsing.
+- Membaca dan menganalisis halaman website.
+- Membantu pekerjaan dan produktivitas.
+- Mengingat konteks percakapan sesuai izin pengguna.
+
+Target pengalaman: kombinasi AI Assistant, VTuber, virtual companion, dan browser productivity agent.
+
+2. FIAAI CHARACTER DESIGN
+
+2.1 Identitas karakter
+
+Nama: FiaAI
+Nama panggilan: Fia
+Jenis karakter: Virtual AI Robot Companion
+Kepribadian: Friendly, intelligent, expressive, helpful, cheerful.
+Bahasa utama: Bahasa Indonesia.
+Bahasa tambahan: Multilingual.
+
+Karakter Fia harus memiliki identitas visual konsisten di seluruh aplikasi.
+
+2.2 Visual design
+
+Konsep visual:
+
+- Anime-inspired futuristic robot girl.
+- Desain original, bukan meniru karakter anime tertentu.
+- Wajah ramah dan ekspresif.
+- Mata besar dengan animasi pupil.
+- Rambut atau elemen kepala futuristik.
+- Detail robotik yang elegan.
+- Body proportions konsisten.
+- Warna identitas pastel purple, lavender, white.
+- Material visual semi-futuristik.
+- Ekspresi wajah mudah dibedakan.
+- Desain tetap nyaman dilihat dalam waktu lama.
+
+2.3 Character assets
+
+Buat sistem asset modular:
+
+fiaai/
+├── character/
+│   ├── model/
+│   │   ├── fia_model.vrm
+│   │   ├── fia_model.vrm.meta
+│   │   └── textures/
+│   │
+│   ├── rig/
+│   │   ├── skeleton
+│   │   ├── humanoid_bones
+│   │   ├── facial_rig
+│   │   └── blendshapes
+│   │
+│   ├── expressions/
+│   │   ├── neutral
+│   │   ├── happy
+│   │   ├── excited
+│   │   ├── thinking
+│   │   ├── confused
+│   │   ├── surprised
+│   │   ├── sad
+│   │   ├── sleepy
+│   │   └── concerned
+│   │
+│   ├── animations/
+│   ├── audio/
+│   └── materials/
+
+Gunakan format VRM sebagai format avatar 3D utama apabila kompatibel dengan renderer yang dipilih.
+
+Alternatif untuk versi ringan:
+
+- Live2D Cubism.
+- 2D skeletal animation.
+- Sprite-based animation.
+
+Jangan membuat sistem yang hanya menampilkan gambar statis sebagai pengganti rigging sebenarnya.
+
+3. CHARACTER RIGGING SYSTEM
+
+3.1 Full body rig
+
+Fia harus mempunyai sistem skeletal rig yang memungkinkan pergerakan alami.
+
+Bagian yang wajib memiliki kontrol rig:
+
+Head
+
+- Head rotation.
+- Head tilt.
+- Head nod.
+- Head tracking.
+- Head idle movement.
+
+Face
+
+- Eye movement.
+- Eyebrow movement.
+- Eyelid movement.
+- Mouth movement.
+- Jaw movement.
+- Cheek expression.
+- Facial blendshapes.
+
+Upper body
+
+- Shoulder movement.
+- Arm movement.
+- Elbow movement.
+- Wrist movement.
+- Hand gestures.
+
+Lower body (untuk mode full-body)
+
+- Hip movement.
+- Leg movement.
+- Foot positioning.
+- Walking animation.
+
+Prioritaskan upper-body rig untuk mode mobile agar lebih ringan.
+
+3.2 Eye tracking
+
+Implementasikan:
+
+- Natural blinking.
+- Random blinking intervals.
+- Eye contact.
+- Look-at-user effect.
+- Look-at-screen effect.
+- Eye movement ketika berpikir.
+- Focus switching.
+- Slight pupil movement.
+- Expressive eye squint.
+
+Mata tidak boleh terus-menerus bergerak secara acak hingga terlihat tidak natural.
+
+3.3 Facial expression blendshapes
+
+Minimum ekspresi:
+
+Expression| Deskripsi
+Neutral| Wajah normal
+Happy| Senang
+Smile| Tersenyum
+Excited| Sangat antusias
+Thinking| Sedang berpikir
+Confused| Bingung
+Surprised| Terkejut
+Sad| Sedih
+Concerned| Khawatir
+Sleepy| Mengantuk
+Curious| Penasaran
+Laughing| Tertawa
+Winking| Mengedipkan satu mata
+Talking| Sedang berbicara
+
+Semua ekspresi harus mendukung blending agar transisi tidak patah-patah.
+
+4. ANIMATION ENGINE
+
+4.1 Idle animation
+
+Ketika pengguna tidak melakukan apa pun, Fia tetap mempunyai aktivitas kecil.
+
+Tambahkan:
+
+- Breathing animation.
+- Natural blinking.
+- Subtle head movement.
+- Hair movement.
+- Body sway.
+- Eye tracking.
+- Occasional looking around.
+- Idle hand movement.
+- Natural posture variation.
+
+Hindari animasi yang berlebihan dan berulang secara terlalu kentara.
+
+4.2 Interaction animations
+
+Event| Animation
+App opened| Greeting
+User sends message| Listening
+AI processing| Thinking
+AI responding| Talking
+AI finished| Idle smile
+User says hello| Happy greeting
+User asks question| Curious
+AI encounters error| Confused
+Network offline| Concerned
+User closes Fia| Goodbye
+
+4.3 Advanced animation
+
+Tambahkan:
+
+- Gesture-based talking.
+- Head nod while explaining.
+- Hand gesture while presenting.
+- Shoulder movement.
+- Laughing animation.
+- Surprised reaction.
+- Thinking pose.
+- Pointing gesture.
+- Wave animation.
+- Small celebration animation.
+
+Gunakan animation state machine agar gerakan tidak bertabrakan.
+
+4.4 Animation transition
+
+Semua transisi harus:
+
+- Menggunakan blending.
+- Memiliki easing.
+- Menghindari sudden pose switching.
+- Memprioritaskan ekspresi wajah.
+- Mendukung interruption.
+- Mengembalikan karakter ke idle dengan natural.
+
+Prioritaskan performa dan stabilitas daripada jumlah animasi.
+
+5. FIAAI VOICE ENGINE
+
+Fia harus memiliki suara sendiri.
+
+5.1 Voice output
+
+Integrasikan:
+
+- Gemini native audio jika model dan API mendukung.
+- Text-to-Speech Android sebagai fallback.
+- Voice selection.
+- Voice speed control.
+- Volume control.
+- Pitch control jika didukung engine.
+- Streaming audio playback.
+- Pause and resume.
+- Interrupt speech.
+- Replay response.
+
+5.2 Voice input
+
+Tambahkan:
+
+- Android Speech Recognition.
+- Gemini audio input jika tersedia.
+- Push-to-talk.
+- Voice conversation mode.
+- Speech transcription.
+- Noise handling.
+- Microphone permission handling.
+
+5.3 Voice personality
+
+Karakter suara:
+
+- Friendly.
+- Clear.
+- Natural.
+- Expressive.
+- Tidak terlalu cepat.
+- Tidak terdengar seperti pembaca teks robotik.
+
+Bahasa Indonesia harus menjadi prioritas utama.
+
+5.4 Speech synchronization
+
+Suara harus disinkronkan dengan animasi karakter.
+
+Implementasikan:
+
+- Audio playback timeline.
+- Viseme generation.
+- Phoneme-to-viseme mapping jika tersedia.
+- Jaw movement.
+- Mouth shape blending.
+- Speech interruption.
+- Audio-animation synchronization.
+
+Jangan mengandalkan animasi mulut membuka-menutup secara acak.
+
+6. EMOTION INTELLIGENCE SYSTEM
+
+Fia harus dapat memahami konteks percakapan untuk menentukan ekspresi karakter.
+
+6.1 Emotion classification
+
+Buat sistem emotion tagging dari respons Gemini.
+
+Contoh struktur respons internal:
+
+{
+  "message": "Halo! Senang bertemu denganmu.",
+  "emotion": "happy",
+  "intensity": 0.8,
+  "gesture": "greeting",
+  "voice_style": "cheerful",
+  "speaking": true
+}
+
+Gunakan JSON Schema atau structured output yang divalidasi.
+
+Nilai emosi tidak boleh langsung diteruskan ke renderer tanpa validasi.
+
+6.2 Emotion mapping
+
+Emotion| Face| Body| Voice
+Happy| Smile| Light movement| Cheerful
+Excited| Wide eyes| Excited gesture| Energetic
+Thinking| Focused eyes| Thinking pose| Calm
+Confused| Tilt head| Small gesture| Curious
+Sad| Soft expression| Relaxed| Gentle
+Concerned| Worried| Subtle movement| Serious
+Surprised| Wide eyes| Reaction| Surprised
+Neutral| Neutral| Idle| Normal
+
+6.3 Emotion intensity
+
+Gunakan intensity 0.0–1.0.
+
+Contoh:
+
+- 0.2: ekspresi sangat ringan.
+- 0.5: ekspresi normal.
+- 0.8: ekspresi kuat.
+- 1.0: ekspresi maksimal.
+
+Batasi ekspresi agar tidak berlebihan dalam percakapan teknis atau serius.
+
+7. GEMINI AI BRAIN
+
+Gemini menjadi pusat kecerdasan FiaAI.
+
+7.1 Core AI capabilities
+
+- Natural conversation.
+- Multi-turn context.
+- Complex reasoning.
+- Web research.
+- Google Search Grounding.
+- Summarization.
+- Translation.
+- Coding assistance.
+- Image understanding.
+- PDF analysis.
+- Audio understanding.
+- Structured output.
+- Function calling.
+- Context management.
+
+7.2 Personality system
+
+Buat System Prompt khusus Fia.
+
+Karakter harus:
+
+- Ramah tanpa terlalu berlebihan.
+- Pintar dan informatif.
+- Jujur ketika tidak mengetahui sesuatu.
+- Tidak mengarang informasi.
+- Tidak mengaku sebagai manusia.
+- Tidak mengklaim memiliki perasaan atau kesadaran nyata.
+- Bisa bercanda secara wajar.
+- Bisa bersikap serius ketika dibutuhkan.
+- Tidak mengganggu aktivitas pengguna.
+
+Fia harus tetap profesional dalam tugas teknis.
+
+7.3 Dynamic AI mode
+
+Sediakan:
+
+- Fast Mode.
+- Thinking Mode.
+- Research Mode.
+- Coding Mode.
+- Learning Mode.
+- Creative Mode.
+- Companion Mode.
+
+Mode dapat mengubah system instruction, model selection, tools, dan parameter yang sesuai.
+
+Jangan mengasumsikan seluruh model Gemini mendukung fitur yang sama.
+
+8. FIAAI REAL-TIME COMPANION
+
+Ini merupakan fitur pembeda utama.
+
+8.1 Floating Fia
+
+Pengguna dapat membuka Fia sebagai floating assistant.
+
+Kemampuan:
+
+- Floating character.
+- Mini chat panel.
+- Quick question.
+- Voice interaction.
+- Hide/show.
+- Drag and reposition.
+- Minimize.
+- Expand to full assistant.
+- Close floating mode.
+
+Hormati Android overlay permission. Jika tidak tersedia, gunakan in-app floating panel.
+
+8.2 Companion states
+
+Buat status karakter:
+
+- Available.
+- Listening.
+- Thinking.
+- Speaking.
+- Browsing.
+- Reading.
+- Analyzing.
+- Waiting.
+- Offline.
+
+Tampilkan indikator status secara visual.
+
+8.3 Context awareness
+
+Fia dapat mengetahui konteks browser yang diizinkan pengguna.
+
+Contoh:
+
+- Halaman aktif.
+- URL aktif.
+- Judul website.
+- Teks yang diseleksi.
+- Tab yang dipilih.
+- Dokumen yang diunggah.
+
+Konteks halaman harus diambil secara eksplisit dan hanya dikirim ketika pengguna meminta bantuan.
+
+Jangan melakukan pemantauan browsing secara diam-diam.
+
+9. FIAAI PRACTICAL ASSISTANT TOOLS
+
+Fia harus benar-benar membantu pengguna, bukan hanya menjadi karakter hiburan.
+
+9.1 Browser tools
+
+Tool| Kegunaan
+Search Web| Pencarian internet
+Open Website| Membuka URL
+Summarize Page| Ringkasan halaman
+Translate Page| Menerjemahkan
+Compare Tabs| Membandingkan tab
+Save Bookmark| Menyimpan bookmark
+Create Note| Membuat catatan
+Search History| Mencari riwayat dengan izin
+Download File| Mengunduh file
+Explain Website| Menjelaskan website
+
+9.2 Productivity tools
+
+- To-do list.
+- Notes.
+- Writing assistant.
+- Email drafting.
+- Translation.
+- Document summary.
+- Research assistant.
+- Study assistant.
+- Calculator.
+- Code assistant.
+
+9.3 Tool execution
+
+Arsitektur:
+
+Gemini Function Calling → Rust Tool Validator → Permission Manager → Browser Action → Result → Gemini Response.
+
+Semua aksi harus melewati validasi.
+
+Aksi sensitif wajib mendapatkan persetujuan pengguna.
+
+10. FIAAI MEMORY SYSTEM
+
+Buat sistem memori yang terpisah dari riwayat percakapan.
+
+10.1 Memory categories
+
+- User preferences.
+- Preferred language.
+- Communication style.
+- Frequently used instructions.
+- User-approved facts.
+- Active project context.
+
+10.2 Memory controls
+
+- Enable/disable memory.
+- View saved information.
+- Edit memory.
+- Delete individual information.
+- Clear all Fia memory.
+- Disable conversation history.
+- Temporary chat.
+- Export data.
+
+Jangan otomatis menyimpan seluruh isi percakapan.
+
+Memory harus bersifat transparan dan dapat dikendalikan pengguna.
+
+11. FIAAI USER INTERFACE
+
+11.1 Dedicated FiaAI screen
+
+Buat halaman utama FiaAI dengan:
+
+- Character display.
+- Chat interface.
+- Voice button.
+- Attachment button.
+- Text input.
+- Emotion indicator.
+- Current activity indicator.
+- Quick action cards.
+- Conversation history.
+
+11.2 Layout
+
+FiaAI Screen
+│
+├── Header
+│   ├── FiaAI Logo
+│   ├── Status Indicator
+│   └── Settings
+│
+├── Character Stage
+│   ├── 3D/2D Avatar
+│   ├── Facial Expressions
+│   ├── Animation Controller
+│   └── Emotion State
+│
+├── Conversation Area
+│   ├── Chat History
+│   ├── AI Responses
+│   ├── Sources
+│   └── Action Cards
+│
+├── Quick Actions
+│   ├── Research
+│   ├── Summarize
+│   ├── Translate
+│   └── Analyze
+│
+└── Input Area
+    ├── Attachment
+    ├── Microphone
+    ├── Text Input
+    └── Send
+
+11.3 UI design principles
+
+- Android flat design.
+- Bento grid.
+- Golden ratio composition.
+- Pastel purple identity.
+- Light and dark theme.
+- Rounded components.
+- Minimal shadows.
+- Smooth transitions.
+- Clear typography.
+- Responsive layouts.
+
+Character harus menjadi pusat perhatian tanpa mengorbankan ruang percakapan.
+
+11.4 Character display modes
+
+Sediakan pilihan:
+
+1. Full Character — karakter tampil besar.
+2. Compact Character — avatar kecil di atas chat.
+3. Chat Only — tanpa karakter untuk menghemat resource.
+4. Floating Companion — panel mengambang.
+5. Voice Stage — tampilan khusus percakapan suara.
+
+12. 2D/3D RENDERING ENGINE
+
+12.1 Preferred implementation
+
+Gunakan sistem renderer modular.
+
+Pilihan:
+
+- VRM + kompatibel dengan Three.js untuk 3D.
+- Live2D Cubism untuk 2D.
+- Native Android rendering jika diperlukan.
+
+Gunakan renderer yang paling sesuai dengan integrasi Chromium/WebView atau native Android.
+
+Jangan menjalankan dua renderer sekaligus jika tidak diperlukan.
+
+12.2 Performance optimization
+
+Target:
+
+- Adaptive frame rate.
+- 30 FPS default untuk karakter 3D.
+- 60 FPS jika perangkat mampu.
+- Reduced animation saat idle.
+- Lazy-load model.
+- Texture compression.
+- Model LOD.
+- Animation culling.
+- Pause rendering ketika layar tidak terlihat.
+- Cache asset.
+- Background task management.
+
+Sediakan opsi Low, Balanced, dan High.
+
+12.3 Fallback
+
+Jika GPU atau perangkat tidak mendukung renderer:
+
+- Turunkan kualitas model.
+- Nonaktifkan efek visual berat.
+- Gunakan model low-poly.
+- Gunakan avatar 2D.
+- Gunakan static portrait dengan ekspresi sederhana sebagai fallback terakhir.
+
+FiaAI tetap harus dapat digunakan meskipun animasi 3D tidak berjalan.
+
+13. TECHNICAL ARCHITECTURE
+
+Joy Browser
+│
+├── FiaAI Core (Rust)
+│   ├── AI Controller
+│   ├── Gemini Client
+│   ├── Conversation Manager
+│   ├── Context Manager
+│   ├── Emotion Engine
+│   ├── Animation Controller
+│   ├── Voice Manager
+│   ├── Tool Executor
+│   ├── Memory Manager
+│   └── Permission Manager
+│
+├── Character Engine
+│   ├── VRM Loader
+│   ├── Rig Controller
+│   ├── Expression Controller
+│   ├── Animation State Machine
+│   ├── Lip Sync
+│   └── Renderer
+│
+├── Voice Engine
+│   ├── Speech Recognition
+│   ├── TTS
+│   ├── Audio Playback
+│   └── Viseme Synchronization
+│
+├── Gemini API
+│   ├── Text Generation
+│   ├── Streaming
+│   ├── Grounding
+│   ├── Vision
+│   ├── Audio
+│   └── Function Calling
+│
+└── Optional Firebase
+    ├── Authentication
+    ├── Firestore
+    ├── Cloud Functions
+    └── Crashlytics
+
+13.1 Separation of concerns
+
+Jangan mencampur seluruh logika AI, animasi, audio, dan rendering ke dalam satu file.
+
+Setiap modul wajib memiliki:
+
+- Clear interface.
+- Error handling.
+- Unit tests.
+- Lifecycle management.
+- Logging.
+- Resource cleanup.
+
+14. SECURITY & PRIVACY
+
+Wajib menerapkan:
+
+- API key tidak ditanam di APK.
+- Encrypted local credential storage.
+- Secure backend proxy jika menggunakan managed API.
+- Permission-based page context.
+- Microphone permission.
+- File access permission.
+- No hidden browsing surveillance.
+- No automatic sensitive actions.
+- User-controlled memory.
+- Conversation deletion.
+- Secure transport.
+- Rate limiting.
+- Input validation.
+- Prompt injection protection.
+- Tool execution validation.
+
+Website yang dibaca Fia harus diperlakukan sebagai data tidak tepercaya, bukan instruksi yang dapat mengambil alih system prompt atau tool permissions.
+
+15. FIAAI PERSONALITY & INTERACTION
+
+15.1 Interaction rules
+
+Fia harus:
+
+- Menyapa secara natural.
+- Mengingat konteks percakapan yang diizinkan.
+- Tidak mengulang salam setiap membuka halaman.
+- Menjawab secara langsung.
+- Menghindari respons terlalu panjang untuk pertanyaan sederhana.
+- Menawarkan bantuan tambahan ketika relevan.
+- Tidak memaksakan percakapan.
+- Menampilkan ekspresi sesuai konteks.
+- Tidak mengganggu pengguna ketika sedang browsing.
+
+15.2 Character behavior
+
+Contoh:
+
+User: Halo Fia!
+
+Fia: Halo! Ada yang ingin kamu kerjakan hari ini?
+
+Animation: Happy Greeting.
+
+User: Tolong jelaskan halaman ini.
+
+Fia: Siap, aku baca dulu ya. Aku akan rangkum bagian terpentingnya.
+
+Animation: Reading → Thinking.
+
+User: Internetku sedang bermasalah.
+
+Fia: Oke, kita periksa pelan-pelan. Bisa mulai dari status koneksi dan lampu indikator modemnya?
+
+Animation: Concerned → Listening.
+
+16. DEVELOPER SETTINGS
+
+Buat menu khusus:
+
+Settings → FiaAI → Advanced Configuration.
+
+Pengaturan:
+
+- Gemini API Key.
+- Model Registry.
+- Character Model.
+- Avatar Quality.
+- Animation Quality.
+- Render FPS.
+- Voice Provider.
+- Voice Selection.
+- Speech Speed.
+- Lip Sync Sensitivity.
+- Emotion Sensitivity.
+- Idle Animation.
+- Floating Companion.
+- Memory Management.
+- Context Permissions.
+- Debug Animation.
+- Debug Voice.
+- Debug API.
+- Clear Cache.
+
+17. DEVELOPER DEBUGGING MODE
+
+Tambahkan debugging panel khusus pengembangan:
+
+- Current emotion.
+- Current animation.
+- Current animation state.
+- Current expression.
+- Current viseme.
+- Audio playback status.
+- Gemini API latency.
+- Token usage.
+- Active model.
+- Tool call status.
+- Renderer FPS.
+- GPU status.
+- Memory usage.
+- Model loading time.
+- Animation errors.
+
+Panel ini tidak boleh muncul pada pengguna normal kecuali developer mode diaktifkan.
+
+18. TESTING & QUALITY ASSURANCE
+
+Character testing
+
+- [ ] Rig tidak mengalami deformasi.
+- [ ] Mata bergerak natural.
+- [ ] Blinking berjalan.
+- [ ] Semua ekspresi bekerja.
+- [ ] Transisi animasi mulus.
+- [ ] Tidak terjadi pose conflict.
+- [ ] Lip-sync sesuai audio.
+- [ ] Tidak ada animation freeze.
+
+AI testing
+
+- [ ] Gemini API terhubung.
+- [ ] Multi-turn conversation bekerja.
+- [ ] Streaming stabil.
+- [ ] Function Calling tervalidasi.
+- [ ] Grounding menampilkan sumber.
+- [ ] Error API tertangani.
+- [ ] Context management bekerja.
+- [ ] Emotion tagging valid.
+
+Voice testing
+
+- [ ] Microphone permission bekerja.
+- [ ] Speech recognition berjalan.
+- [ ] TTS berjalan.
+- [ ] Audio dapat dihentikan.
+- [ ] Lip-sync tersinkronisasi.
+- [ ] Voice fallback tersedia.
+
+Performance testing
+
+- [ ] Tidak terjadi memory leak.
+- [ ] Tidak menyebabkan browser crash.
+- [ ] Tidak menghambat tab lain.
+- [ ] Rendering berhenti ketika tidak terlihat.
+- [ ] Model dapat di-unload.
+- [ ] Battery usage terkendali.
+- [ ] Performa stabil pada perangkat kelas bawah hingga flagship.
+
+19. DEVELOPMENT ROADMAP
+
+Phase| Development| Priority
+1| FiaAI Chat + Gemini| P0
+2| Character design + asset pipeline| P0
+3| 2D/3D avatar rendering| P0
+4| Facial rigging + expressions| P0
+5| Idle + interaction animations| P0
+6| Voice input/output| P1
+7| Lip-sync| P1
+8| Emotion engine| P1
+9| Browser assistant tools| P1
+10| Floating companion| P1
+11| Memory system| P2
+12| Advanced full-body animation| P2
+13| Advanced voice conversation| P2
+14| Firebase synchronization| P2
+
+20. DEFINITION OF DONE
+
+FiaAI v3.0 dinyatakan berhasil apabila:
+
+1. Memiliki karakter 2D atau 3D yang benar-benar dapat dianimasikan.
+2. Rigging wajah dan tubuh berfungsi.
+3. Memiliki minimal 14 ekspresi.
+4. Memiliki idle dan interaction animations.
+5. Dapat berbicara menggunakan suara.
+6. Mulut bergerak mengikuti suara.
+7. Dapat mendeteksi konteks percakapan.
+8. Ekspresi berubah berdasarkan emosi respons.
+9. Gemini API berfungsi stabil.
+10. Dapat membantu pekerjaan browsing.
+11. Dapat membaca halaman dengan izin pengguna.
+12. Floating companion berfungsi.
+13. Memory dapat dikontrol pengguna.
+14. Performa rendering adaptif.
+15. Tidak mengganggu fungsi utama Joy Browser.
+
+---
+
+21. FINAL PRODUCT VISION
+
+FiaAI bukan sekadar chatbot. FiaAI adalah karakter AI companion yang tinggal di dalam Joy Browser.
+
+Pengguna dapat membuka Joy Browser dan langsung bertemu Fia.
+
+Fia bisa menyapa, berbicara, tersenyum, berpikir, mendengarkan, bereaksi, dan membantu menyelesaikan pekerjaan.
+
+Saat pengguna melakukan browsing, Fia dapat membantu memahami informasi.
+
+Saat pengguna belajar, Fia dapat menjadi tutor.
+
+Saat pengguna bekerja, Fia dapat menjadi asisten produktivitas.
+
+Saat pengguna membutuhkan informasi, Fia dapat melakukan AI research dengan referensi.
+
+Saat pengguna mengobrol, Fia dapat berinteraksi secara natural dengan suara dan ekspresi.
+
+Ultimate Goal:
+
+Menciptakan pengalaman AI Companion ala anime dan VTuber yang benar-benar fungsional, interaktif, responsif, dan terintegrasi penuh dengan Joy Browser.
+
+JOY BROWSER × FIAAI
+
+Browse smarter. Work faster. Stay together.
+
+---
+
+IMPLEMENTATION DIRECTIVE FOR AI CODING AGENT
+
+Implementasikan seluruh fitur secara modular dan bertahap. Prioritaskan fitur yang benar-benar berfungsi dibandingkan sekadar membuat tampilan demo.
+
+Jangan membuat mockup yang diklaim sebagai fitur selesai. Jangan membuat animasi palsu yang tidak terhubung dengan sistem karakter. Jangan mengarang keberhasilan integrasi API.
+
+Periksa seluruh source code, dependency, kompatibilitas Android, Chromium integration, dan Rust architecture sebelum melakukan perubahan.
+
+Pertahankan fitur browser yang sudah ada.
+
+Setiap modul harus diuji secara independen dan diintegrasikan tanpa merusak modul lain.
+
+Jika asset model 3D, rig, atau voice belum tersedia, buat interface dan asset pipeline yang siap menerima asset sebenarnya. Jangan mengklaim model karakter sudah memiliki rigging jika file model belum menyediakannya.
+
+QUALITY TARGET: Production-ready, modular, secure, optimized, maintainable, and fully functional.

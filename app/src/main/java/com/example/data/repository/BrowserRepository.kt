@@ -24,6 +24,7 @@ class BrowserRepository(private val db: JoyDatabase) {
   }
 
   val bookmarks: Flow<List<BookmarkEntity>> = bookmarkDao.observeAll()
+  val readingList: Flow<List<BookmarkEntity>> = bookmarkDao.observeReadingList()
   val pinnedBookmarks: Flow<List<BookmarkEntity>> = bookmarkDao.observePinned()
   val history: Flow<List<HistoryEntity>> = historyDao.observeAll()
   val recentHistory: Flow<List<HistoryEntity>> = historyDao.observeRecent(8)
@@ -79,7 +80,7 @@ class BrowserRepository(private val db: JoyDatabase) {
   }
 
   suspend fun toggleBookmark(title: String, url: String): Boolean {
-    val existing = bookmarkDao.findByUrl(url)
+    val existing = bookmarkDao.findByUrl(url, isReadingList = false)
     return if (existing != null) {
       bookmarkDao.delete(existing)
       false
@@ -90,10 +91,34 @@ class BrowserRepository(private val db: JoyDatabase) {
           url = url,
           folder = "General",
           pinnedToHome = false,
+          isReadingList = false,
         )
       )
       true
     }
+  }
+
+  suspend fun saveToReadingList(title: String, url: String): Boolean {
+    val existing = bookmarkDao.findByUrl(url, isReadingList = true)
+    return if (existing != null) {
+      false
+    } else {
+      bookmarkDao.insert(
+        BookmarkEntity(
+          title = title.ifBlank { extractDomain(url) },
+          url = url,
+          folder = "Reading List",
+          pinnedToHome = false,
+          isReadingList = true,
+          isRead = false,
+        )
+      )
+      true
+    }
+  }
+
+  suspend fun toggleReadingListRead(item: BookmarkEntity) {
+    bookmarkDao.update(item.copy(isRead = !item.isRead))
   }
 
   suspend fun saveBookmark(bookmark: BookmarkEntity) {

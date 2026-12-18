@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
@@ -27,7 +28,9 @@ import androidx.webkit.WebViewFeature
 import com.example.dns.AdBlocker
 import com.example.dns.BlockedMimeHint
 import com.example.dns.CosmeticFilterEngine
+import com.example.security.joy_shield.SecurityBlockCategory
 import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 data class WebViewCallbacks(
@@ -46,6 +49,15 @@ data class WebViewCallbacks(
   val onPopupBlocked: (tabId: String, blockedUrl: String) -> Unit,
   val onShowCustomView: (tabId: String, view: android.view.View, callback: WebChromeClient.CustomViewCallback) -> Unit,
   val onHideCustomView: (tabId: String) -> Unit,
+  val onTrackerBlocked: (tabId: String, host: String, isPrivate: Boolean) -> Unit = { _, _, _ -> },
+  val onNotificationBlocked: (tabId: String, host: String, isPrivate: Boolean) -> Unit = { _, _, _ -> },
+  val onRedirectBlocked: (tabId: String, url: String, isPrivate: Boolean) -> Unit = { _, _, _ -> },
+  val onShouldBlockMainNavigation: (tabId: String, url: String, isPrivate: Boolean) -> Boolean = { _, _, _ -> false },
+  val onCriticalSslError: (tabId: String, url: String, detail: String, isPrivate: Boolean) -> Unit = { _, _, _, _ -> },
+  val onConsoleMessage: (level: String, message: String, isPrivate: Boolean) -> Unit = { _, _, _ -> },
+  val onFailedResource: (url: String, detail: String, isPrivate: Boolean) -> Unit = { _, _, _ -> },
+  val onRedirectHop: (fromUrl: String, toUrl: String, isPrivate: Boolean) -> Unit = { _, _, _ -> },
+  val onPageTimingMeasured: (url: String, loadMs: Long, domReadyMs: Long, isPrivate: Boolean) -> Unit = { _, _, _, _ -> },
 )
 
 object JoyWebViewFactory {
@@ -122,12 +134,24 @@ object JoyWebViewFactory {
 
   private class JoyShieldJsBridge(
     private val onBlocked: (Int) -> Unit,
+    private val onPopup: (String) -> Unit,
+    private val onNotification: (String) -> Unit,
   ) {
     @JavascriptInterface
     fun onBlockedElements(count: Int) {
       if (count in 1..50) {
         onBlocked(count)
       }
+    }
+
+    @JavascriptInterface
+    fun onPopupBlocked(url: String?) {
+      onPopup(url.orEmpty())
+    }
+
+    @JavascriptInterface
+    fun onNotificationBlocked(host: String?) {
+      onNotification(host.orEmpty())
     }
   }
 
@@ -140,6 +164,12 @@ object JoyWebViewFactory {
     aggressiveAdBlockProvider: () -> Boolean,
     strictMaxModeProvider: () -> Boolean,
     blockPopupsProvider: () -> Boolean,
+    antiTrackerProvider: () -> Boolean = { true },
+    antiRedirectProvider: () -> Boolean = { true },
+    notificationProtectionProvider: () -> Boolean = { true },
+    notificationAllowedSitesProvider: () -> Set<String> = { emptySet() },
+    thirdPartyScriptRestrictionProvider: () -> Boolean = { false },
+    enhancedFingerprintingProvider: () -> Boolean = { false },
     customBlocklistProvider: () -> Set<String>,
     allowlistProvider: () -> Set<String>,
     aiBlocklistProvider: () -> Set<String>,
@@ -219,31 +249,51 @@ object JoyWebViewFactory {
     applyDarkModeIfSupported(webView, tab.isPrivate || darkWebContentProvider())
 
     val currentPageHost = AtomicReference(runCatching { Uri.parse(tab.url).host }.getOrNull())
+    val lastNavUrl = AtomicReference(tab.url)
+    val pageStartMs = AtomicLong(0L)
 
     webView.addJavascriptInterface(
-      JoyShieldJsBridge { delta ->
-        if (adBlockEnabledProvider() && !adBlocker.isSiteAllowlisted(currentPageHost.get(), allowlistProvider())) {
-          adBlocker.recordCosmeticBlocks(delta)
-          callbacks.onAdBlocked(tab.id, delta)
-        }
-      },
+      JoyShieldJsBridge(
+        onBlocked = { delta ->
+          if (adBlockEnabledProvider() && !adBlocker.isSiteAllowlisted(currentPageHost.get(), allowlistProvider())) {
+            adBlocker.recordCosmeticBlocks(delta)
+            callbacks.onAdBlocked(tab.id, delta)
+          }
+        },
+        onPopup = { blockedUrl ->
+          val host = currentPageHost.get().orEmpty()
+          if (!adBlocker.isSiteAllowlisted(host, allowlistProvider())) {
+            callbacks.onPopupBlocked(tab.id, blockedUrl)
+          }
+        },
+        onNotification = { host ->
+          val pageHost = host.ifBlank { currentPageHost.get().orEmpty() }
+          callbacks.onNotificationBlocked(tab.id, pageHost, tab.isPrivate)
+        },
+      ),
       "JoyShieldBridge",
     )
 
     fun injectCosmeticShieldIfActive(targetView: WebView?) {
       if (targetView == null) return
-      if (!adBlockEnabledProvider()) return
-      if (adBlocker.isSiteAllowlisted(currentPageHost.get(), allowlistProvider())) return
+      val pageHost = currentPageHost.get()
+      val isAllowlisted = adBlocker.isSiteAllowlisted(pageHost, allowlistProvider())
+      val isNotifAllowed = adBlocker.isSiteAllowlisted(pageHost, notificationAllowedSitesProvider())
+      if (!adBlockEnabledProvider() && !notificationProtectionProvider()) return
+      if (isAllowlisted && isNotifAllowed) return
       val domainSelectors =
         aiBlocklistProvider()
           .take(40)
           .flatMap { dom -> listOf("iframe[src*=\"$dom\"]", "a[href*=\"$dom\"]") }
       val script =
         CosmeticFilterEngine.buildShieldScript(
-          aggressiveMode = aggressiveAdBlockProvider(),
-          strictMaxMode = strictMaxModeProvider(),
-          blockPopups = blockPopupsProvider(),
-          aiSelectors = aiSelectorsProvider() + domainSelectors,
+          aggressiveMode = !isAllowlisted && adBlockEnabledProvider() && aggressiveAdBlockProvider(),
+          strictMaxMode = !isAllowlisted && adBlockEnabledProvider() && strictMaxModeProvider(),
+          blockPopups = !isAllowlisted && adBlockEnabledProvider() && blockPopupsProvider(),
+          aiSelectors = if (!isAllowlisted && adBlockEnabledProvider()) aiSelectorsProvider() + domainSelectors else emptySet(),
+          notificationProtection = notificationProtectionProvider(),
+          notificationAllowed = isNotifAllowed,
+          fingerprintingProtection = !isAllowlisted && enhancedFingerprintingProvider(),
         )
       targetView.evaluateJavascript(script, null)
     }
@@ -268,12 +318,18 @@ object JoyWebViewFactory {
               enabled = adBlockEnabledProvider(),
               aggressiveMode = aggressiveAdBlockProvider(),
               strictMaxMode = strictMaxModeProvider(),
+              antiTrackerEnabled = antiTrackerProvider(),
+              thirdPartyScriptRestriction = thirdPartyScriptRestrictionProvider(),
               customBlocklist = customBlocklistProvider(),
               allowlist = allowlistProvider(),
               aiBlocklist = aiBlocklistProvider(),
             )
           if (decision.blocked) {
-            callbacks.onAdBlocked(tab.id, 1)
+            if (decision.blockCategory == SecurityBlockCategory.TRACKER) {
+              callbacks.onTrackerBlocked(tab.id, reqHost.orEmpty(), tab.isPrivate)
+            } else {
+              callbacks.onAdBlocked(tab.id, 1)
+            }
             return buildEmptyResponse(decision.mimeHint)
           }
           return super.shouldInterceptRequest(view, request)
@@ -286,13 +342,23 @@ object JoyWebViewFactory {
           val pageHost = currentPageHost.get()
 
           if (scheme == "http" || scheme == "https") {
+            val prevUrl = lastNavUrl.get().orEmpty()
+            if (request.isRedirect && prevUrl.isNotBlank() && prevUrl != urlString) {
+              callbacks.onRedirectHop(prevUrl, urlString, tab.isPrivate)
+            }
+            lastNavUrl.set(urlString)
+
+            if (request.isForMainFrame && callbacks.onShouldBlockMainNavigation(tab.id, urlString, tab.isPrivate)) {
+              return true
+            }
+
             val blockNav =
               adBlocker.shouldBlockNavigation(
                 urlString = urlString,
                 requestHost = uri.host,
                 pageHost = pageHost,
                 enabled = adBlockEnabledProvider(),
-                blockPopups = blockPopupsProvider(),
+                blockPopups = blockPopupsProvider() || antiRedirectProvider(),
                 strictMaxMode = strictMaxModeProvider(),
                 hasUserGesture = request.hasGesture(),
                 isRedirect = request.isRedirect,
@@ -302,7 +368,11 @@ object JoyWebViewFactory {
               )
             if (blockNav) {
               callbacks.onAdBlocked(tab.id, 1)
-              callbacks.onPopupBlocked(tab.id, urlString)
+              if (request.isRedirect) {
+                callbacks.onRedirectBlocked(tab.id, urlString, tab.isPrivate)
+              } else {
+                callbacks.onPopupBlocked(tab.id, urlString)
+              }
               return true
             }
             return false
@@ -320,7 +390,7 @@ object JoyWebViewFactory {
             strictMaxModeProvider() &&
               (lowerScheme == "market" || (lowerScheme == "intent" && urlString.contains("market", ignoreCase = true)))
           if (adBlockEnabledProvider() &&
-            blockPopupsProvider() &&
+            (blockPopupsProvider() || antiRedirectProvider()) &&
             !adBlocker.isSiteAllowlisted(pageHost, allowlistProvider()) &&
             (!request.hasGesture() || isStoreOrAdIntent)
           ) {
@@ -336,6 +406,8 @@ object JoyWebViewFactory {
 
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
           val safeUrl = url ?: return
+          pageStartMs.set(System.currentTimeMillis())
+          lastNavUrl.set(safeUrl)
           currentPageHost.set(runCatching { Uri.parse(safeUrl).host }.getOrNull())
           callbacks.onPageStarted(tab.id, safeUrl)
           injectCosmeticShieldIfActive(view)
@@ -346,6 +418,18 @@ object JoyWebViewFactory {
           if (safeUrl == "about:blank") return
           currentPageHost.set(runCatching { Uri.parse(safeUrl).host }.getOrNull())
           injectCosmeticShieldIfActive(view)
+          val loadElapsed =
+            pageStartMs.get().let { started ->
+              if (started > 0L) (System.currentTimeMillis() - started).coerceAtLeast(1L) else 0L
+            }
+          if (view != null) {
+            view.evaluateJavascript(
+              "(function(){try{var t=performance.timing;if(t&&t.navigationStart>0&&t.domContentLoadedEventEnd>0){return String(t.domContentLoadedEventEnd-t.navigationStart);}return '0';}catch(e){return '0';}})()",
+            ) { raw ->
+              val domReady = raw?.trim('"', ' ')?.toLongOrNull() ?: 0L
+              callbacks.onPageTimingMeasured(safeUrl, loadElapsed, domReady, tab.isPrivate)
+            }
+          }
           val title = view?.title?.takeIf { it.isNotBlank() } ?: safeUrl
           callbacks.onPageFinished(
             tab.id,
@@ -364,10 +448,26 @@ object JoyWebViewFactory {
           request: WebResourceRequest?,
           error: WebResourceError?,
         ) {
+          val desc = error?.description?.toString() ?: "Failed to load"
           if (request?.isForMainFrame == true) {
-            val desc = error?.description?.toString() ?: "Failed to load page"
             if (desc.contains("ERR_ABORTED", ignoreCase = true)) return
             callbacks.onPageError(tab.id, desc)
+          } else if (request != null) {
+            callbacks.onFailedResource(request.url.toString(), desc, tab.isPrivate)
+          }
+        }
+
+        override fun onReceivedHttpError(
+          view: WebView?,
+          request: WebResourceRequest?,
+          errorResponse: WebResourceResponse?,
+        ) {
+          if (request != null && errorResponse != null && errorResponse.statusCode >= 400) {
+            callbacks.onFailedResource(
+              request.url.toString(),
+              "HTTP ${errorResponse.statusCode}",
+              tab.isPrivate,
+            )
           }
         }
 
@@ -378,10 +478,16 @@ object JoyWebViewFactory {
         ) {
           // Strict security: never bypass SSL certificate errors
           handler?.cancel()
-          callbacks.onPageError(
-            tab.id,
-            "SSL Certificate validation failed. Connection blocked for your security.",
-          )
+          val failedUrl = error?.url ?: view?.url ?: ""
+          val detail =
+            when (error?.primaryError) {
+              SslError.SSL_EXPIRED -> "SSL certificate expired"
+              SslError.SSL_IDMISMATCH -> "Hostname mismatch on SSL certificate"
+              SslError.SSL_UNTRUSTED -> "Untrusted certificate authority"
+              SslError.SSL_NOTYETVALID -> "Certificate validity date is in the future"
+              else -> "SSL Certificate validation failed"
+            }
+          callbacks.onCriticalSslError(tab.id, failedUrl, detail, tab.isPrivate)
         }
 
         override fun onRenderProcessGone(
@@ -400,6 +506,20 @@ object JoyWebViewFactory {
           if (newProgress in 15..25 || newProgress in 45..55 || newProgress >= 90) {
             injectCosmeticShieldIfActive(view)
           }
+        }
+
+        override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+          if (consoleMessage != null &&
+            (consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR ||
+              consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.WARNING)
+          ) {
+            callbacks.onConsoleMessage(
+              consoleMessage.messageLevel().name,
+              consoleMessage.message().orEmpty(),
+              tab.isPrivate,
+            )
+          }
+          return false
         }
 
         override fun onShowCustomView(view: android.view.View?, callback: CustomViewCallback?) {

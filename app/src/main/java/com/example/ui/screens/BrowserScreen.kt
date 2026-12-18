@@ -40,15 +40,21 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkAdded
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -60,8 +66,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -109,6 +118,7 @@ import com.example.ai.AiShieldUiState
 import com.example.browser.BrowserTab
 import com.example.dns.DnsProxyStatus
 import com.example.data.repository.BrowserSettings
+import com.example.security.joy_shield.SecurityWarningState
 import com.example.ui.components.BentoCard
 import com.example.ui.components.FloatingToolboxFab
 import com.example.ui.components.FloatingToolboxSheet
@@ -173,6 +183,17 @@ fun BrowserScreen(
   onToggleTheaterMode: () -> Unit = {},
   onToggleBackgroundAudio: () -> Unit = {},
   onActivateGameMode: () -> Unit = {},
+
+  onSaveToReadingList: () -> Unit = {},
+  onClearSiteData: (String) -> Unit = {},
+  activeSecurityWarning: SecurityWarningState? = null,
+  onSecurityWarningGoBack: () -> Unit = {},
+  onSecurityWarningContinueAnyway: () -> Unit = {},
+  liveMeasuredFps: Int = 60,
+  onOpenJoyShieldDashboard: () -> Unit = {},
+  isPipMode: Boolean = false,
+  onEnterPip: () -> Unit = {},
+  onOpenReaderMode: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val focusManager = LocalFocusManager.current
@@ -182,6 +203,7 @@ fun BrowserScreen(
   var addressInput by remember(tab.id) { mutableStateOf(if (tab.isHomePage) "" else tab.url) }
   var showMenuSheet by remember { mutableStateOf(false) }
   var showShieldSheet by remember { mutableStateOf(false) }
+  var showSiteInfoSheet by remember { mutableStateOf(false) }
   var showToolboxSheet by remember { mutableStateOf(false) }
   var isImmersiveMode by remember { mutableStateOf(false) }
   var isFindInPageActive by remember { mutableStateOf(false) }
@@ -200,6 +222,21 @@ fun BrowserScreen(
 
   LaunchedEffect(tab.isHomePage) {
     if (tab.isHomePage) isImmersiveMode = false
+  }
+
+  if (isPipMode) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+      AndroidView(
+        factory = { getOrCreateWebView(tab) },
+        update = { wv ->
+          if (!tab.isHomePage && wv.url != tab.url) {
+            wv.loadUrl(tab.url)
+          }
+        },
+        modifier = Modifier.fillMaxSize(),
+      )
+    }
+    return
   }
 
   BackHandler {
@@ -274,18 +311,28 @@ fun BrowserScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
               ) {
-                Icon(
-                  imageVector = if (tab.isSecureHttps) Icons.Default.Lock else Icons.Default.LockOpen,
-                  contentDescription =
-                    stringResource(
-                      if (tab.isSecureHttps) R.string.cd_security_https else R.string.cd_security_http
-                    ),
-                  tint =
-                    if (tab.isSecureHttps) Color(0xFF10B981)
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                  modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                  contentAlignment = Alignment.Center,
+                  modifier =
+                    Modifier.minimumInteractiveComponentSize()
+                      .clip(CircleShape)
+                      .clickable { showSiteInfoSheet = true }
+                      .padding(4.dp)
+                      .testTag("address_security_info_button"),
+                ) {
+                  Icon(
+                    imageVector = if (tab.isSecureHttps) Icons.Default.Lock else Icons.Default.LockOpen,
+                    contentDescription =
+                      stringResource(
+                        if (tab.isSecureHttps) R.string.cd_security_https else R.string.cd_security_http
+                      ),
+                    tint =
+                      if (tab.isSecureHttps) Color(0xFF10B981)
+                      else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(16.dp),
+                  )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
 
                 val displayDomain =
                   remember(tab.url) {
@@ -474,7 +521,14 @@ fun BrowserScreen(
 
     // Main Content: Private Homepage OR Active WebView
     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-      if (tab.isHomePage && tab.isPrivate) {
+      if (activeSecurityWarning != null && activeSecurityWarning.tabId == tab.id) {
+        SecurityWarningInterstitial(
+          warning = activeSecurityWarning,
+          onGoBack = onSecurityWarningGoBack,
+          onContinueAnyway = onSecurityWarningContinueAnyway,
+          modifier = Modifier.fillMaxSize(),
+        )
+      } else if (tab.isHomePage && tab.isPrivate) {
         PrivateHomeView(
           isMultiProfileSupported = isMultiProfileSupported,
           voiceSearchEnabled = voiceSearchEnabled,
@@ -521,40 +575,34 @@ fun BrowserScreen(
         }
 
         if (tab.errorMessage != null) {
-          Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize(),
-          ) {
-            Column(
-              horizontalAlignment = Alignment.CenterHorizontally,
-              verticalArrangement = Arrangement.Center,
-              modifier = Modifier.fillMaxSize().padding(28.dp),
-            ) {
-              Icon(
-                imageVector = Icons.Default.ErrorOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(48.dp),
-              )
-              Spacer(modifier = Modifier.height(12.dp))
-              Text(
-                text = "Unable to load page",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-              )
-              Spacer(modifier = Modifier.height(6.dp))
-              Text(
-                text = tab.errorMessage,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-              Spacer(modifier = Modifier.height(20.dp))
-              Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onHome) { Text("Home") }
-                Button(onClick = onReloadOrStop) { Text("Retry") }
-              }
-            }
-          }
+          BrandedBrowserErrorPage(
+            url = tab.url,
+            errorMessage = tab.errorMessage,
+            canGoBack = tab.canGoBack,
+            onBack = { onBack() },
+            onHome = onHome,
+            onRetry = onReloadOrStop,
+          )
+        }
+      }
+
+      if (settings.fpsOverlayEnabled && !tab.isHomePage) {
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+          modifier =
+            Modifier.align(Alignment.TopEnd)
+              .padding(top = 10.dp, end = 10.dp)
+              .testTag("developer_fps_overlay_badge"),
+        ) {
+          Text(
+            text = "$liveMeasuredFps FPS",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+          )
         }
       }
 
@@ -669,6 +717,8 @@ fun BrowserScreen(
         )
       }
 
+
+
       if (isImmersiveMode && !tab.isHomePage) {
         Surface(
           shape = CircleShape,
@@ -736,6 +786,9 @@ fun BrowserScreen(
           clipboard.setPrimaryClip(ClipData.newPlainText("URL", tab.url))
           onShowToast("Tautan disalin ke papan klip")
         },
+        onEnterPip = onEnterPip,
+        onOpenReaderMode = onOpenReaderMode,
+        onOpenFiaAi = onOpenFiaAi,
       )
     }
 
@@ -818,15 +871,156 @@ fun BrowserScreen(
     }
   }
 
+  if (showSiteInfoSheet) {
+    val siteHost =
+      remember(tab.url) {
+        runCatching { Uri.parse(tab.url).host?.removePrefix("www.") ?: tab.url }
+          .getOrDefault(tab.url)
+      }
+    val shieldActive = adBlockEnabled && isSiteShieldUp
+    ModalBottomSheet(onDismissRequest = { showSiteInfoSheet = false }) {
+      Column(
+        modifier =
+          Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.size(44.dp)
+                .clip(CircleShape)
+                .background(
+                  if (tab.isSecureHttps) Color(0xFF10B981).copy(alpha = 0.16f)
+                  else MaterialTheme.colorScheme.errorContainer
+                ),
+          ) {
+            Icon(
+              imageVector = if (tab.isSecureHttps) Icons.Default.VerifiedUser else Icons.Default.GppBad,
+              contentDescription = null,
+              tint = if (tab.isSecureHttps) Color(0xFF10B981) else MaterialTheme.colorScheme.error,
+              modifier = Modifier.size(24.dp),
+            )
+          }
+          Spacer(modifier = Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = siteHost,
+              style = MaterialTheme.typography.titleLarge,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text =
+                if (tab.isSecureHttps) "Connection is secure (HTTPS)"
+                else "Not encrypted (HTTP)",
+              style = MaterialTheme.typography.bodyMedium,
+              color = if (tab.isSecureHttps) Color(0xFF10B981) else MaterialTheme.colorScheme.error,
+            )
+          }
+        }
+
+        BentoCard(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)) {
+          Text(
+            text =
+              if (tab.isSecureHttps) {
+                "Your connection to this site is encrypted and verified using TLS."
+              } else {
+                "Data sent to this site is not encrypted. Avoid entering passwords or payment information."
+              },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          if (!tab.isHomePage) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+              text = tab.url,
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+
+        BentoCard(containerColor = MaterialTheme.colorScheme.surface) {
+          Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Icon(
+              imageVector = Icons.Default.Shield,
+              contentDescription = null,
+              tint = if (shieldActive) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Joy Shield Protection",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+              )
+              Text(
+                text = "${tab.blockedAdsCount} ads/trackers blocked · DNS: ${dnsStatus.activeProviderName}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            Switch(
+              checked = isSiteShieldUp,
+              enabled = adBlockEnabled,
+              onCheckedChange = { onToggleSiteShield() },
+            )
+          }
+        }
+
+        if (!tab.isHomePage) {
+          Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+              onClick = {
+                showSiteInfoSheet = false
+                onSaveToReadingList()
+              },
+              modifier = Modifier.weight(1f),
+            ) {
+              Icon(Icons.Default.BookmarkAdded, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("Read Later", maxLines = 1)
+            }
+
+          }
+
+          OutlinedButton(
+            onClick = {
+              showSiteInfoSheet = false
+              onClearSiteData(tab.url)
+            },
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Clear Site Cookies & Storage")
+          }
+        }
+      }
+    }
+  }
+
   if (showMenuSheet) {
     ModalBottomSheet(onDismissRequest = { showMenuSheet = false }) {
       Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        modifier =
+          Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+          modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
         ) {
           Icon(
             imageVector = Icons.Default.Shield,
@@ -842,6 +1036,7 @@ fun BrowserScreen(
           )
         }
 
+        MenuSectionLabel("Tabs")
         BrowserMenuRow(Icons.Default.Add, "New Standard Tab") {
           showMenuSheet = false
           onNewStandardTab()
@@ -852,6 +1047,23 @@ fun BrowserScreen(
         }
 
         if (!tab.isHomePage) {
+          HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+          MenuSectionLabel("Page Actions")
+          BrowserMenuRow(Icons.Default.FindInPage, "Find in Page") {
+            showMenuSheet = false
+            isFindInPageActive = true
+          }
+          if (tab.url.startsWith("http://") || tab.url.startsWith("https://")) {
+            BrowserMenuRow(Icons.Default.Translate, "Translate Page") {
+              showMenuSheet = false
+              val translateUrl = "https://translate.google.com/translate?sl=auto&tl=id&u=" + Uri.encode(tab.url)
+              onNavigateUrl(translateUrl)
+            }
+          }
+          BrowserMenuRow(Icons.Default.BookmarkAdded, "Save to Reading List") {
+            showMenuSheet = false
+            onSaveToReadingList()
+          }
           BrowserMenuRow(Icons.Default.ContentCopy, "Copy URL") {
             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cb.setPrimaryClip(ClipData.newPlainText("URL", tab.url))
@@ -928,6 +1140,8 @@ fun BrowserScreen(
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        MenuSectionLabel("Library & Tools")
+
 
         BrowserMenuRow(Icons.Default.History, "History") {
           showMenuSheet = false
@@ -1251,6 +1465,18 @@ fun BrowserScreen(
         OutlinedButton(
           onClick = {
             showShieldSheet = false
+            onOpenJoyShieldDashboard()
+          },
+          modifier = Modifier.fillMaxWidth().testTag("open_joy_shield_dashboard_btn"),
+        ) {
+          Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(modifier = Modifier.width(8.dp))
+          Text("Open Joy Shield Security Center")
+        }
+
+        OutlinedButton(
+          onClick = {
+            showShieldSheet = false
             onOpenDnsProtection()
           },
           modifier = Modifier.fillMaxWidth(),
@@ -1262,6 +1488,123 @@ fun BrowserScreen(
       }
     }
   }
+}
+
+@Composable
+private fun BrandedBrowserErrorPage(
+  url: String,
+  errorMessage: String,
+  canGoBack: Boolean,
+  onBack: () -> Unit,
+  onHome: () -> Unit,
+  onRetry: () -> Unit,
+) {
+  var showDetails by remember { mutableStateOf(false) }
+  val lower = errorMessage.lowercase()
+  val (icon, title, explanation) =
+    when {
+      lower.contains("ssl") || lower.contains("cert") || lower.contains("tls") ->
+        Triple(
+          Icons.Default.GppBad,
+          "Connection Not Private",
+          "The security certificate for this site could not be verified. Joy Browser blocked the connection to protect your privacy.",
+        )
+      lower.contains("internet_disconnected") || lower.contains("offline") || lower.contains("no internet") ->
+        Triple(
+          Icons.Default.WifiOff,
+          "No Internet Connection",
+          "Check your Wi-Fi or mobile data connection, then tap Retry.",
+        )
+      lower.contains("name_not_resolved") || lower.contains("dns") || lower.contains("host") ->
+        Triple(
+          Icons.Default.ErrorOutline,
+          "Site Can't Be Reached",
+          "The server address could not be resolved. Check the URL spelling or verify DNS Protection settings.",
+        )
+      else ->
+        Triple(
+          Icons.Default.ErrorOutline,
+          "Unable to Load Page",
+          "Joy Browser encountered a network issue while opening this webpage.",
+        )
+    }
+
+  Surface(
+    color = MaterialTheme.colorScheme.background,
+    modifier = Modifier.fillMaxSize(),
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.Center,
+      modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
+    ) {
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+          Modifier.size(72.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)),
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.error,
+          modifier = Modifier.size(36.dp),
+        )
+      }
+      Spacer(modifier = Modifier.height(16.dp))
+      Text(
+        text = title,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+      )
+      Spacer(modifier = Modifier.height(8.dp))
+      Text(
+        text = explanation,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Spacer(modifier = Modifier.height(20.dp))
+      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (canGoBack) {
+          OutlinedButton(onClick = onBack) { Text("Back") }
+        }
+        OutlinedButton(onClick = onHome) { Text("Home") }
+        Button(onClick = onRetry) { Text("Retry") }
+      }
+      Spacer(modifier = Modifier.height(16.dp))
+      TextButton(onClick = { showDetails = !showDetails }) {
+        Text(if (showDetails) "Hide Technical Details" else "Technical Details")
+        Spacer(modifier = Modifier.width(4.dp))
+        Icon(
+          imageVector = if (showDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+      }
+      AnimatedVisibility(visible = showDetails) {
+        BentoCard(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
+          Text(
+            text = "URL: $url\nError: $errorMessage",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MenuSectionLabel(title: String) {
+  Text(
+    text = title.uppercase(),
+    style = MaterialTheme.typography.labelSmall,
+    fontWeight = FontWeight.Bold,
+    color = MaterialTheme.colorScheme.primary,
+    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+  )
 }
 
 @Composable

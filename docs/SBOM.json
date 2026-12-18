@@ -1,0 +1,32 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "Joy Browser",
+      "version": "3.0.0",
+      "description": "Joy Browser — Rust + Chromium Hybrid Engine (JB-RUST-CORE-001)",
+      "author": "Brijoy Software"
+    }
+  },
+  "components": [
+    { "type": "library", "name": "joy-core", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-core@3.0.0" },
+    { "type": "library", "name": "joy-security", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-security@3.0.0" },
+    { "type": "library", "name": "joy-network", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-network@3.0.0" },
+    { "type": "library", "name": "joy-download", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-download@3.0.0" },
+    { "type": "library", "name": "joy-storage", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-storage@3.0.0" },
+    { "type": "library", "name": "joy-tabs", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-tabs@3.0.0" },
+    { "type": "library", "name": "joy-performance", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-performance@3.0.0" },
+    { "type": "library", "name": "joy-diagnostics", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-diagnostics@3.0.0" },
+    { "type": "library", "name": "joy-devtools", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-devtools@3.0.0" },
+    { "type": "library", "name": "joy-firebase", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-firebase@3.0.0" },
+    { "type": "library", "name": "joy-ffi", "version": "3.0.0", "scope": "required", "purl": "pkg:cargo/joy-ffi@3.0.0" },
+    { "type": "library", "name": "serde", "version": "1.0.215", "license": "MIT OR Apache-2.0", "purl": "pkg:cargo/serde@1.0.215" },
+    { "type": "library", "name": "serde_json", "version": "1.0.133", "license": "MIT OR Apache-2.0", "purl": "pkg:cargo/serde_json@1.0.133" },
+    { "type": "library", "name": "thiserror", "version": "2.0.9", "license": "MIT OR Apache-2.0", "purl": "pkg:cargo/thiserror@2.0.9" },
+    { "type": "library", "name": "sha2", "version": "0.10.8", "license": "MIT OR Apache-2.0", "purl": "pkg:cargo/sha2@0.10.8" },
+    { "type": "library", "name": "jni", "version": "0.21.1", "license": "MIT OR Apache-2.0", "purl": "pkg:cargo/jni@0.21.1" }
+  ]
+}

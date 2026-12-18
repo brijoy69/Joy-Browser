@@ -17,10 +17,18 @@ data class BrowserTab(
   val blockedAdsCount: Int = 0,
   val isHibernated: Boolean = false,
   val lastActiveAt: Long = System.currentTimeMillis(),
+  val groupTag: String = "General",
 ) {
   val isHomePage: Boolean
     get() = url == "joy://home" || url.isBlank()
 }
+
+data class ClosedTabRecord(
+  val url: String,
+  val title: String,
+  val isPrivate: Boolean = false,
+  val closedAt: Long = System.currentTimeMillis(),
+)
 
 data class PendingExternalLink(
   val url: String,

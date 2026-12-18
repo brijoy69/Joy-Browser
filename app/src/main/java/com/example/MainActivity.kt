@@ -27,8 +27,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -80,21 +83,26 @@ import com.example.ai.configureAppCheck
 import com.example.ui.BrowserViewModel
 import com.example.ui.MainNavDestination
 import com.example.ui.components.JoyBottomNavBar
+import com.example.ui.components.JoyNavRail
 import com.example.ui.components.ThemeSelectorSheet
 import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.BrowserScreen
+import com.example.ui.screens.DeveloperDashboardScreen
 import com.example.ui.screens.DnsProtectionScreen
 import com.example.ui.screens.DownloadsScreen
 import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.FirebaseDiagnosticsScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.JoyCloudScreen
+import com.example.ui.screens.JoyShieldDashboardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TabsScreen
 import com.example.ui.screens.TaskManagerScreen
+
 import com.example.perf.DisplayRefreshRateController
 import com.example.perf.TaskCategory
 import com.example.perf.TaskStatus
 import com.example.ui.theme.JoyBrowserTheme
-import com.example.ui.theme.JoyThemeId
 import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -105,10 +113,17 @@ import kotlinx.serialization.Serializable
 @Serializable object RouteDnsProtection
 @Serializable object RouteTaskManager
 
+@Serializable object RouteDeveloper
+@Serializable object RouteJoyCloud
+@Serializable object RouteFirebaseDiagnostics
+@Serializable object RouteJoyShield
+
 class MainActivity : ComponentActivity() {
 
   private val viewModel: BrowserViewModel by viewModels()
   private var isUiInitialized = false
+  var isPipModeActive by mutableStateOf(false)
+    private set
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -120,6 +135,8 @@ class MainActivity : ComponentActivity() {
     setContent {
       JoyBrowserRoot(
         viewModel = viewModel,
+        isPipMode = isPipModeActive,
+        onEnterPip = ::enterPipMode,
         onUpdateSystemBars = { isDark, surfaceArgb ->
           enableEdgeToEdge(
             statusBarStyle =
@@ -131,6 +148,23 @@ class MainActivity : ComponentActivity() {
           )
         },
       )
+    }
+  }
+
+  override fun onPictureInPictureModeChanged(
+    isInPictureInPictureMode: Boolean,
+    newConfig: android.content.res.Configuration,
+  ) {
+    super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+    isPipModeActive = isInPictureInPictureMode
+  }
+
+  fun enterPipMode() {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+      val params = android.app.PictureInPictureParams.Builder()
+        .setAspectRatio(android.util.Rational(16, 9))
+        .build()
+      enterPictureInPictureMode(params)
     }
   }
 
@@ -162,6 +196,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun JoyBrowserRoot(
   viewModel: BrowserViewModel,
+  isPipMode: Boolean = false,
+  onEnterPip: () -> Unit = {},
   onUpdateSystemBars: (isDark: Boolean, surfaceArgb: Int) -> Unit,
 ) {
   val context = LocalContext.current
@@ -176,6 +212,7 @@ fun JoyBrowserRoot(
   val currentNav by viewModel.currentNav.collectAsStateWithLifecycle()
   val recentlyClosed by viewModel.recentlyClosedStandardTab.collectAsStateWithLifecycle()
   val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+  val readingList by viewModel.readingList.collectAsStateWithLifecycle()
   val pinnedBookmarks by viewModel.pinnedBookmarks.collectAsStateWithLifecycle()
   val history by viewModel.history.collectAsStateWithLifecycle()
   val recentHistory by viewModel.recentHistory.collectAsStateWithLifecycle()
@@ -198,6 +235,30 @@ fun JoyBrowserRoot(
   val memorySnapshot by viewModel.memorySnapshot.collectAsStateWithLifecycle()
   val taskProcesses by viewModel.taskProcesses.collectAsStateWithLifecycle()
   val displayRefreshInfo by viewModel.displayRefreshInfo.collectAsStateWithLifecycle()
+  val rustEngineStatus by viewModel.rustEngineStatus.collectAsStateWithLifecycle()
+  val cloudUser by viewModel.cloudUser.collectAsStateWithLifecycle()
+  val isCloudSigningIn by viewModel.isCloudSigningIn.collectAsStateWithLifecycle()
+  val isDeviceOnline by viewModel.isDeviceOnline.collectAsStateWithLifecycle()
+  val cloudSyncSummary by viewModel.cloudSyncSummary.collectAsStateWithLifecycle()
+  val joyShieldCloudStatus by viewModel.joyShieldCloudStatus.collectAsStateWithLifecycle()
+  val remoteBrowserPolicy by viewModel.remoteBrowserPolicy.collectAsStateWithLifecycle()
+  val firebaseDiagnosticsReport by viewModel.firebaseDiagnosticsReport.collectAsStateWithLifecycle()
+  val isRunningFirebaseDiagnostics by viewModel.isRunningFirebaseDiagnostics.collectAsStateWithLifecycle()
+  val securityCounters by viewModel.securityCounters.collectAsStateWithLifecycle()
+  val securityActivityEvents by viewModel.securityActivityEvents.collectAsStateWithLifecycle()
+  val liveDebugTelemetry by viewModel.liveDebugTelemetry.collectAsStateWithLifecycle()
+  val activeSecurityWarning by viewModel.activeSecurityWarning.collectAsStateWithLifecycle()
+  val pendingDangerousDownload by viewModel.pendingDangerousDownload.collectAsStateWithLifecycle()
+  val showDisableDeveloperConfirm by viewModel.showDisableDeveloperConfirm.collectAsStateWithLifecycle()
+  val urlReputationTestResult by viewModel.urlReputationTestResult.collectAsStateWithLifecycle()
+  val recentlyClosedTabs by viewModel.recentlyClosedTabs.collectAsStateWithLifecycle()
+  val isPrivateUnlocked by viewModel.isPrivateUnlocked.collectAsStateWithLifecycle()
+  val activeReaderArticle by viewModel.activeReaderArticle.collectAsStateWithLifecycle()
+  val viewingFileDownload by viewModel.viewingFileDownload.collectAsStateWithLifecycle()
+
+  var showPinUnlockDialog by remember { mutableStateOf(false) }
+  var pinUnlockInput by remember { mutableStateOf("") }
+  var pinUnlockError by remember { mutableStateOf(false) }
 
   val activeWebViewsCount =
     remember(taskProcesses) {
@@ -214,10 +275,14 @@ fun JoyBrowserRoot(
 
   val systemDark = isSystemInDarkTheme()
   val effectiveDark =
-    isActivePrivate ||
-      settings.themeId == JoyThemeId.AMOLED ||
-      settings.themeMode == ThemeMode.DARK ||
-      (settings.themeMode == ThemeMode.SYSTEM && systemDark)
+    when {
+      isActivePrivate -> true
+      settings.themeMode == ThemeMode.AMOLED -> true
+      settings.themeMode == ThemeMode.DARK -> true
+      settings.themeMode == ThemeMode.LIGHT && !settings.themeId.forcesDark -> false
+      settings.themeId.forcesDark -> true
+      else -> systemDark
+    }
 
   // Fullscreen HTML5 video system bar & orientation management
   val isVideoFullscreen = fullscreenVideo != null
@@ -331,11 +396,34 @@ fun JoyBrowserRoot(
     }
   }
 
+  val notificationPermissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      if (!granted) {
+        scope.launch {
+          snackbarHostState.showSnackbar("Notification permission denied; background updates remain active")
+        }
+      }
+    }
+
+  val requestNotificationPermissionIfNeeded: () -> Unit = {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+      val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+        context,
+        android.Manifest.permission.POST_NOTIFICATIONS,
+      ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+      if (!granted) {
+        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+      }
+    }
+  }
+
   JoyBrowserTheme(
     themeId = settings.themeId,
     themeMode = settings.themeMode,
     isPrivateMode = isActivePrivate,
     fontScaleMultiplier = settings.fontScale,
+    highContrast = settings.highContrastEnabled,
+    reducedMotion = settings.reducedMotionEnabled,
   ) {
     val surfaceColorInt = MaterialTheme.colorScheme.surface.toArgb()
     LaunchedEffect(effectiveDark, surfaceColorInt) {
@@ -410,121 +498,186 @@ fun JoyBrowserRoot(
               onToggleTheaterMode = viewModel::toggleTheaterMode,
               onToggleBackgroundAudio = viewModel::toggleBackgroundAudio,
               onActivateGameMode = viewModel::activateGameMode,
+              onOpenFiaAi = { navController.navigate(RouteFiaAi) },
+              onSaveToReadingList = viewModel::saveActivePageToReadingList,
+              onClearSiteData = viewModel::clearActiveSiteData,
+              activeSecurityWarning = activeSecurityWarning,
+              onSecurityWarningGoBack = viewModel::goBackFromSecurityWarning,
+              onSecurityWarningContinueAnyway = viewModel::continueAnywayOnSecurityWarning,
+              liveMeasuredFps = displayRefreshInfo.liveMeasuredFps,
+              onOpenJoyShieldDashboard = { navController.navigate(RouteJoyShield) },
             )
           } else {
             BackHandler(enabled = currentNav != MainNavDestination.HOME) {
               viewModel.selectBottomNav(MainNavDestination.HOME)
             }
-            Scaffold(
-              containerColor = MaterialTheme.colorScheme.background,
-              contentWindowInsets = WindowInsets(0, 0, 0, 0),
-              bottomBar = {
-                JoyBottomNavBar(
-                  currentNav = currentNav,
-                  tabCount = tabs.size,
-                  hasPrivateTabs = tabs.any { it.isPrivate },
-                  onSelect = { viewModel.selectBottomNav(it) },
-                )
-              },
-            ) { innerPadding ->
-              Box(
-                modifier = Modifier.fillMaxSize().statusBarsPadding().padding(innerPadding)
-              ) {
-                when (currentNav) {
-                  MainNavDestination.HOME ->
-                    HomeScreen(
-                      settings = settings,
-                      shortcuts = shortcuts,
-                      pinnedBookmarks = pinnedBookmarks,
-                      recentHistory = recentHistory,
-                      dnsStatus = dnsStatus,
-                      blockedCount = blockedCount,
-                      searchSuggestions = suggestions,
-                      onSearchQueryChange = viewModel::onSearchQueryChanged,
-                      onNavigateUrl = { input -> viewModel.navigateToInput(input, privateTab = false) },
-                      onVoiceSearchClick = launchVoiceSearch,
-                      onOpenNewTab = { viewModel.openNewTab(isPrivate = false) },
-                      onOpenPrivateTab = { viewModel.openNewTab(isPrivate = true) },
-                      onOpenBookmarks = { viewModel.selectBottomNav(MainNavDestination.BOOKMARKS) },
-                      onOpenHistory = { navController.navigate(RouteHistory) },
-                      onOpenDownloads = { navController.navigate(RouteDownloads) },
-                      onOpenDnsProtection = { navController.navigate(RouteDnsProtection) },
-                      onOpenThemeSelector = { showThemeSheet = true },
-                      onAddShortcut = viewModel::addCustomShortcut,
-                      onUpdateShortcut = viewModel::updateShortcut,
-                      onDeleteShortcut = viewModel::deleteShortcut,
-                      onMoveShortcut = viewModel::moveShortcut,
-                      onRestoreDefaultShortcuts = viewModel::restoreDefaultShortcuts,
-                    )
+            val shellContent: @Composable () -> Unit = {
+              when (currentNav) {
+                MainNavDestination.HOME ->
+                  HomeScreen(
+                    settings = settings,
+                    shortcuts = shortcuts,
+                    pinnedBookmarks = pinnedBookmarks,
+                    recentHistory = recentHistory,
+                    dnsStatus = dnsStatus,
+                    blockedCount = blockedCount,
+                    searchSuggestions = suggestions,
+                    onSearchQueryChange = viewModel::onSearchQueryChanged,
+                    onNavigateUrl = { input -> viewModel.navigateToInput(input, privateTab = false) },
+                    onVoiceSearchClick = launchVoiceSearch,
+                    onOpenNewTab = { viewModel.openNewTab(isPrivate = false) },
+                    onOpenPrivateTab = { viewModel.openNewTab(isPrivate = true) },
+                    onOpenBookmarks = { viewModel.selectBottomNav(MainNavDestination.BOOKMARKS) },
+                    onOpenHistory = { navController.navigate(RouteHistory) },
+                    onOpenDownloads = { navController.navigate(RouteDownloads) },
+                    onOpenDnsProtection = { navController.navigate(RouteDnsProtection) },
+                    onOpenThemeSelector = { showThemeSheet = true },
+                    onOpenSettings = { viewModel.selectBottomNav(MainNavDestination.SETTINGS) },
+     
+                    onAddShortcut = viewModel::addCustomShortcut,
+                    onUpdateShortcut = viewModel::updateShortcut,
+                    onDeleteShortcut = viewModel::deleteShortcut,
+                    onMoveShortcut = viewModel::moveShortcut,
+                    onRestoreDefaultShortcuts = viewModel::restoreDefaultShortcuts,
+                  )
 
-                  MainNavDestination.TABS ->
-                    TabsScreen(
-                      tabs = tabs,
-                      activeTabId = activeTabId,
-                      recentlyClosedTab = recentlyClosed,
-                      onSelectTab = viewModel::selectTab,
-                      onCloseTab = viewModel::closeTab,
-                      onCloseOtherTabs = viewModel::closeOtherTabs,
-                      onNewStandardTab = { viewModel.openNewTab(isPrivate = false) },
-                      onNewPrivateTab = { viewModel.openNewTab(isPrivate = true) },
-                      onReopenClosedTab = viewModel::reopenRecentlyClosedTab,
-                      onCloseAllStandardTabs = viewModel::closeAllStandardTabs,
-                      onRequestCloseAllPrivateTabs = viewModel::requestCloseAllPrivateTabs,
-                    )
+                MainNavDestination.TABS ->
+                  TabsScreen(
+                    tabs = tabs,
+                    activeTabId = activeTabId,
+                    recentlyClosedTab = recentlyClosed,
+                    onSelectTab = viewModel::selectTab,
+                    onCloseTab = viewModel::closeTab,
+                    onCloseOtherTabs = viewModel::closeOtherTabs,
+                    onNewStandardTab = { viewModel.openNewTab(isPrivate = false) },
+                    onNewPrivateTab = { viewModel.openNewTab(isPrivate = true) },
+                    onReopenClosedTab = viewModel::reopenRecentlyClosedTab,
+                    onCloseAllStandardTabs = viewModel::closeAllStandardTabs,
+                    onRequestCloseAllPrivateTabs = viewModel::requestCloseAllPrivateTabs,
+                    onDuplicateTab = viewModel::duplicateTab,
+                  )
 
-                  MainNavDestination.BOOKMARKS ->
-                    BookmarksScreen(
-                      bookmarks = bookmarks,
-                      onOpenUrl = { url -> viewModel.navigateToInput(url) },
-                      onSaveBookmark = viewModel::saveBookmark,
-                      onUpdateBookmark = viewModel::updateBookmark,
-                      onDeleteBookmark = viewModel::deleteBookmark,
-                      onMoveBookmark = viewModel::moveBookmark,
-                      onExportJson = viewModel::exportBookmarksJson,
-                      onImportJson = viewModel::importBookmarksJson,
-                      onShowToast = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
-                    )
+                MainNavDestination.BOOKMARKS ->
+                  BookmarksScreen(
+                    bookmarks = bookmarks,
+                    readingList = readingList,
+                    onOpenUrl = { url -> viewModel.navigateToInput(url) },
+                    onSaveBookmark = viewModel::saveBookmark,
+                    onUpdateBookmark = viewModel::updateBookmark,
+                    onDeleteBookmark = viewModel::deleteBookmark,
+                    onMoveBookmark = viewModel::moveBookmark,
+                    onToggleReadingListRead = viewModel::toggleReadingListRead,
+                    onExportJson = viewModel::exportBookmarksJson,
+                    onImportJson = viewModel::importBookmarksJson,
+                    onShowToast = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+                  )
 
-                  MainNavDestination.SETTINGS ->
-                    SettingsScreen(
-                      settings = settings,
-                      memorySnapshot = memorySnapshot,
-                      displayRefreshInfo = displayRefreshInfo,
-                      activeWebViewsCount = activeWebViewsCount,
-                      sleepingTabsCount = sleepingTabsCount,
-                      onStartTaskMonitor = viewModel::startTaskMonitor,
-                      onStopTaskMonitor = viewModel::stopTaskMonitor,
-                      onOpenTaskManager = { navController.navigate(RouteTaskManager) },
-                      onOptimizeMemory = viewModel::optimizeMemoryNow,
-                      onToggleUltraLightRam = { viewModel.updatePerformanceSettings(ultraLightRam = it) },
-                      onToggleAutoSleepBackground = { viewModel.updatePerformanceSettings(autoSleepBackground = it) },
-                      onSelectRefreshRateMode = { viewModel.updatePerformanceSettings(refreshRateMode = it) },
-                      onOpenThemeSelector = { showThemeSheet = true },
-                      onFontScaleChange = viewModel::updateFontScale,
-                      onToggleEyeComfort = { viewModel.updateEyeComfortSettings(enabled = it) },
-                      onEyeComfortWarmthChange = { viewModel.updateEyeComfortSettings(warmth = it) },
-                      onToggleHomepageGreeting = { viewModel.updateHomepageVisibility(greeting = it) },
-                      onToggleHomepageBookmarks = { viewModel.updateHomepageVisibility(bookmarks = it) },
-                      onToggleHomepageRecent = { viewModel.updateHomepageVisibility(recent = it) },
-                      onToggleSearchSuggestions = { viewModel.updateSearchSettings(suggestions = it) },
-                      onToggleVoiceSearch = { viewModel.updateSearchSettings(voice = it) },
-                      onToggleDoNotTrack = { viewModel.updatePrivacySettings(doNotTrack = it) },
-                      onToggleThirdPartyCookies = { viewModel.updatePrivacySettings(thirdPartyCookies = it) },
-                      onToggleAutoClosePrivateLeave = { viewModel.updatePrivacySettings(autoCloseLeave = it) },
-                      onCycleInactivityTimeout = { viewModel.updatePrivacySettings(inactivityMinutes = it) },
-                      onToggleClosePrivateExit = { viewModel.updatePrivacySettings(closeOnExit = it) },
-                      onToggleExternalLinkPrompt = { viewModel.updateBrowserBehavior(externalLinkPrompt = it) },
-                      onOpenDnsProtection = { navController.navigate(RouteDnsProtection) },
-                      onOpenHistory = { navController.navigate(RouteHistory) },
-                      onOpenDownloads = { navController.navigate(RouteDownloads) },
-                      onClearBrowsingData = viewModel::clearStandardBrowsingData,
-                      onRestoreDefaults = viewModel::restoreAllSettingsDefaults,
+                MainNavDestination.SETTINGS ->
+                  SettingsScreen(
+                    settings = settings,
+                    memorySnapshot = memorySnapshot,
+                    displayRefreshInfo = displayRefreshInfo,
+                    activeWebViewsCount = activeWebViewsCount,
+                    sleepingTabsCount = sleepingTabsCount,
+                    onStartTaskMonitor = viewModel::startTaskMonitor,
+                    onStopTaskMonitor = viewModel::stopTaskMonitor,
+                    onOpenTaskManager = { navController.navigate(RouteTaskManager) },
+                    onOptimizeMemory = viewModel::optimizeMemoryNow,
+                    onToggleUltraLightRam = { viewModel.updatePerformanceSettings(ultraLightRam = it) },
+                    onToggleAutoSleepBackground = { viewModel.updatePerformanceSettings(autoSleepBackground = it) },
+                    onSelectRefreshRateMode = { viewModel.updatePerformanceSettings(refreshRateMode = it) },
+                    onOpenThemeSelector = { showThemeSheet = true },
+                    onFontScaleChange = viewModel::updateFontScale,
+                    onToggleEyeComfort = { viewModel.updateEyeComfortSettings(enabled = it) },
+                    onEyeComfortWarmthChange = { viewModel.updateEyeComfortSettings(warmth = it) },
+                    onToggleHomepageGreeting = { viewModel.updateHomepageVisibility(greeting = it) },
+                    onToggleHomepageBookmarks = { viewModel.updateHomepageVisibility(bookmarks = it) },
+                    onToggleHomepageRecent = { viewModel.updateHomepageVisibility(recent = it) },
+                    onToggleSearchSuggestions = { viewModel.updateSearchSettings(suggestions = it) },
+                    onToggleVoiceSearch = { viewModel.updateSearchSettings(voice = it) },
+                    onToggleDoNotTrack = { viewModel.updatePrivacySettings(doNotTrack = it) },
+                    onToggleThirdPartyCookies = { viewModel.updatePrivacySettings(thirdPartyCookies = it) },
+                    onToggleAutoClosePrivateLeave = { viewModel.updatePrivacySettings(autoCloseLeave = it) },
+                    onCycleInactivityTimeout = { viewModel.updatePrivacySettings(inactivityMinutes = it) },
+                    onToggleClosePrivateExit = { viewModel.updatePrivacySettings(closeOnExit = it) },
+                    onToggleExternalLinkPrompt = { viewModel.updateBrowserBehavior(externalLinkPrompt = it) },
+                    onOpenDnsProtection = { navController.navigate(RouteDnsProtection) },
+                    onOpenHistory = { navController.navigate(RouteHistory) },
+                    onOpenDownloads = { navController.navigate(RouteDownloads) },
+                    onClearBrowsingData = viewModel::clearStandardBrowsingData,
+                    onRestoreDefaults = viewModel::restoreAllSettingsDefaults,
+                    onToggleFiaFloating = { viewModel.updateFiaSettings(floatingEnabled = it) },
+                    onToggleFiaVoice = { viewModel.updateFiaSettings(voiceEnabled = it) },
+     
+                    onToggleHighContrast = { viewModel.updateAccessibilitySettings(highContrast = it) },
+                    onToggleReducedMotion = { viewModel.updateAccessibilitySettings(reducedMotion = it) },
+                    onToggleCompactDensity = { viewModel.updateAccessibilitySettings(compactDensity = it) },
+                    onBuildNumberTapped = viewModel::onBuildNumberTapped,
+                    onOpenDeveloperDashboard = { navController.navigate(RouteDeveloper) },
+                    cloudUserEmailMasked = cloudUser?.emailMasked,
+                    cloudConnectionStatus =
+                      when {
+                        !isDeviceOnline -> "Offline / Standby"
+                        cloudSyncSummary.lastError != null -> "Degraded"
+                        cloudUser != null -> "Connected"
+                        else -> "Standby (Local Only)"
+                      },
+                    securityDatabaseVersion = joyShieldCloudStatus.databaseVersion,
+                    lastCloudSyncLabel = cloudSyncSummary.lastSyncResultLabel,
+                    onOpenJoyCloud = { navController.navigate(RouteJoyCloud) },
+                    onOpenJoyShield = { navController.navigate(RouteJoyShield) },
+                    joyShieldSummary =
+                      if (settings.joyShieldEnabled) {
+                        "Active (${settings.joyShieldProtectionLevel.label}) · ${securityCounters.totalPrevented} blocked"
+                      } else {
+                        "Paused · Tap to resume web protection"
+                      },
+                  )
+              }
+            }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+              if (maxWidth >= 600.dp) {
+                Row(
+                  modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                ) {
+                  JoyNavRail(
+                    currentNav = currentNav,
+                    tabCount = tabs.size,
+                    hasPrivateTabs = tabs.any { it.isPrivate },
+                    onSelect = { viewModel.selectBottomNav(it) },
+                  )
+                  Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight().statusBarsPadding(),
+                  ) {
+                    shellContent()
+                  }
+                }
+              } else {
+                Scaffold(
+                  containerColor = MaterialTheme.colorScheme.background,
+                  contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                  bottomBar = {
+                    JoyBottomNavBar(
+                      currentNav = currentNav,
+                      tabCount = tabs.size,
+                      hasPrivateTabs = tabs.any { it.isPrivate },
+                      onSelect = { viewModel.selectBottomNav(it) },
                     )
+                  },
+                ) { innerPadding ->
+                  Box(
+                    modifier = Modifier.fillMaxSize().statusBarsPadding().padding(innerPadding)
+                  ) {
+                    shellContent()
+                  }
                 }
               }
             }
           }
         }
+
+
 
         composable<RouteHistory> {
           HistoryScreen(
@@ -604,6 +757,162 @@ fun JoyBrowserRoot(
             onToggleUltraLightRam = { viewModel.updatePerformanceSettings(ultraLightRam = it) },
             onToggleAutoSleepBackground = { viewModel.updatePerformanceSettings(autoSleepBackground = it) },
             onSelectRefreshRateMode = { viewModel.updatePerformanceSettings(refreshRateMode = it) },
+            onBack = { navController.popBackStack() },
+          )
+        }
+
+        composable<RouteJoyShield> {
+          JoyShieldDashboardScreen(
+            settings = settings,
+            counters = securityCounters,
+            activityEvents = securityActivityEvents,
+            cloudStatus = joyShieldCloudStatus,
+            onToggleMasterShield = viewModel::setJoyShieldMasterEnabled,
+            onSelectProtectionLevel = viewModel::selectProtectionLevel,
+            onToggleAdBlock = viewModel::updateAdBlockEnabled,
+            onToggleAntiJudol = { viewModel.updateJoyShieldCategory(antiJudol = it) },
+            onToggleAntiScam = { viewModel.updateJoyShieldCategory(antiScam = it) },
+            onToggleAntiPhishing = { viewModel.updateJoyShieldCategory(antiPhishing = it) },
+            onToggleAntiTracker = { viewModel.updateJoyShieldCategory(antiTracker = it) },
+            onToggleAntiPopup = { viewModel.updateShieldSettings(blockPopups = it) },
+            onToggleAntiRedirect = { viewModel.updateJoyShieldCategory(antiRedirect = it) },
+            onToggleNotificationProtection = viewModel::updateNotificationProtection,
+            onToggleDownloadProtection = { viewModel.updateJoyShieldCategory(downloadProtection = it) },
+            onAddAllowlist = viewModel::addAllowlistDomain,
+            onRemoveAllowlist = viewModel::removeAllowlistDomain,
+            onAddCustomBlock = viewModel::addCustomBlockDomain,
+            onRemoveCustomBlock = viewModel::removeCustomBlockDomain,
+            onAddNotificationSite = viewModel::addNotificationAllowedSite,
+            onRemoveNotificationSite = viewModel::removeNotificationAllowedSite,
+            onUpdateSecurityDatabase = viewModel::checkSecurityDatabaseUpdate,
+            onClearActivityHistory = viewModel::clearSecurityActivityHistory,
+            onResetProtectionSettings = viewModel::resetJoyShieldDefaults,
+            onOpenDnsSettings = { navController.navigate(RouteDnsProtection) },
+            onBack = { navController.popBackStack() },
+          )
+        }
+
+        composable<RouteDeveloper> {
+          val diagnosticReport =
+            remember(memorySnapshot, tabs) {
+              viewModel.getRustDiagnosticReport()
+            }
+          DeveloperDashboardScreen(
+            settings = settings,
+            memorySnapshot = memorySnapshot,
+            displayRefreshInfo = displayRefreshInfo,
+            dnsStatus = dnsStatus,
+            dnsTestResult = dnsTestResult,
+            isTestingDns = isTestingDns,
+            rustEngineStatus = rustEngineStatus,
+            rustDiagnosticReport = diagnosticReport,
+            totalTabCount = tabs.size,
+            activeWebViewsCount = activeWebViewsCount,
+            sleepingTabsCount = sleepingTabsCount,
+            securityCounters = securityCounters,
+            cloudStatus = joyShieldCloudStatus,
+            activityEvents = securityActivityEvents,
+            liveTelemetry = liveDebugTelemetry,
+            urlReputationTestResult = urlReputationTestResult,
+            activeDownloadTasksCount = viewModel.downloadEngine.getActiveTaskCount(),
+            downloads = downloads,
+            downloadFailureLogs = viewModel.downloadEngine.getRecentFailureLogs(),
+            onStartTaskMonitor = viewModel::startTaskMonitor,
+            onStopTaskMonitor = viewModel::stopTaskMonitor,
+            onToggleWebViewDebugging = { viewModel.updateDeveloperSettings(webViewDebugging = it) },
+            onToggleFpsOverlay = { viewModel.updateDeveloperFlags(fpsOverlay = it) },
+            onToggleVerboseLogging = { viewModel.updateDeveloperFlags(verboseLogging = it) },
+            onToggleExperimentalQuic = { viewModel.updateDeveloperFlags(experimentalQuic = it) },
+            onRunDnsTest = viewModel::runDnsTest,
+            onInspectUrlReputation = viewModel::inspectUrlReputation,
+            onRunRedirectProbe = viewModel::runRedirectDebugProbe,
+            onRunPopupProbe = viewModel::runPopupDebugProbe,
+            onCleanStorageCache = viewModel::cleanStorageCacheNow,
+            onClearDebugLogs = viewModel::clearDebugLogs,
+            onResetDeveloperPrefs = viewModel::resetDeveloperPreferences,
+            onOptimizeMemory = viewModel::optimizeMemoryNow,
+            onOpenTaskManager = { navController.navigate(RouteTaskManager) },
+            onCopyDiagnosticReport = {
+              val reportJson = viewModel.buildRedactedDiagnosticReportJson()
+              val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+              cb.setPrimaryClip(ClipData.newPlainText("Joy Browser Diagnostics", reportJson))
+              scope.launch { snackbarHostState.showSnackbar("Redacted diagnostic report copied") }
+            },
+            onShareDiagnosticReport = {
+              val reportJson = viewModel.buildRedactedDiagnosticReportJson()
+              val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_SUBJECT, "Joy Browser Diagnostics (JB-RUST-CORE-001)")
+                putExtra(Intent.EXTRA_TEXT, reportJson)
+              }
+              runCatching {
+                context.startActivity(Intent.createChooser(shareIntent, "Share Redacted Diagnostics"))
+              }.onFailure {
+                scope.launch { snackbarHostState.showSnackbar("No app available to share diagnostics") }
+              }
+            },
+            onLockDeveloperMode = {
+              viewModel.updateDeveloperSettings(unlocked = false, webViewDebugging = false)
+            },
+            onOpenFirebaseDiagnostics = { navController.navigate(RouteFirebaseDiagnostics) },
+            firebaseOverallStatus =
+              firebaseDiagnosticsReport?.overallStatusLabel
+                ?: if (isDeviceOnline) "Standby" else "Offline / Local Core",
+            securityDbVersion = joyShieldCloudStatus.databaseVersion,
+            securityDbVerifiedLabel = joyShieldCloudStatus.verificationLabel,
+            remoteConfigSource = remoteBrowserPolicy.sourceLabel,
+            onBack = { navController.popBackStack() },
+          )
+        }
+
+        composable<RouteJoyCloud> {
+          JoyCloudScreen(
+            settings = settings,
+            cloudUser = cloudUser,
+            isSigningIn = isCloudSigningIn,
+            isOnline = isDeviceOnline,
+            syncSummary = cloudSyncSummary,
+            shieldStatus = joyShieldCloudStatus,
+            remotePolicy = remoteBrowserPolicy,
+            onSignInGoogle = { viewModel.signInWithGoogleForCloud(context) },
+            onSignOut = viewModel::signOutFromCloud,
+            onSyncNow = viewModel::syncCloudNow,
+            onCheckSecurityUpdate = viewModel::checkSecurityDatabaseUpdate,
+            onRollbackSecurityDb = viewModel::rollbackSecurityDatabase,
+            onUpdateCloudSync = viewModel::updateJoyCloudSyncOptions,
+            onUpdateTelemetry = viewModel::updateCloudTelemetryOptions,
+            onUpdateNotifications = viewModel::updateCloudNotificationOptions,
+            onRequestNotificationPermission = requestNotificationPermissionIfNeeded,
+            onSubmitThreatReport = viewModel::submitThreatReport,
+            onOpenCloudDiagnostics = { navController.navigate(RouteFirebaseDiagnostics) },
+            onBack = { navController.popBackStack() },
+          )
+        }
+
+        composable<RouteFirebaseDiagnostics> {
+          FirebaseDiagnosticsScreen(
+            report = firebaseDiagnosticsReport,
+            isRunningDiagnostics = isRunningFirebaseDiagnostics,
+            onRunDiagnostics = viewModel::runFirebaseDiagnostics,
+            onCopyRedactedReport = {
+              val reportJson = viewModel.buildRedactedFirebaseDiagnosticsJson()
+              val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+              cb.setPrimaryClip(ClipData.newPlainText("Joy Firebase Diagnostics", reportJson))
+              scope.launch { snackbarHostState.showSnackbar("Redacted Firebase diagnostics copied") }
+            },
+            onShareRedactedReport = {
+              val reportJson = viewModel.buildRedactedFirebaseDiagnosticsJson()
+              val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_SUBJECT, "Joy Browser Firebase Diagnostics (Redacted)")
+                putExtra(Intent.EXTRA_TEXT, reportJson)
+              }
+              runCatching {
+                context.startActivity(Intent.createChooser(shareIntent, "Share Redacted Diagnostics"))
+              }.onFailure {
+                scope.launch { snackbarHostState.showSnackbar("No app available to share diagnostics") }
+              }
+            },
             onBack = { navController.popBackStack() },
           )
         }
@@ -720,6 +1029,45 @@ fun JoyBrowserRoot(
         },
         confirmButton = {
           Button(onClick = viewModel::dismissPrivateDownloadNotice) { Text("Got it") }
+        },
+      )
+    }
+
+    // Dangerous Download Warning Dialog
+    pendingDangerousDownload?.let { warn ->
+      AlertDialog(
+        onDismissRequest = viewModel::dismissPendingDangerousDownload,
+        title = { Text("Download Safety Warning (${warn.riskLevel})") },
+        text = {
+          Text(
+            "File: ${warn.fileName}\nSource: ${warn.detectionSource}\n\n${warn.reason}",
+          )
+        },
+        confirmButton = {
+          Button(
+            onClick = viewModel::confirmPendingDangerousDownload,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+          ) { Text("Download Anyway") }
+        },
+        dismissButton = {
+          TextButton(onClick = viewModel::dismissPendingDangerousDownload) { Text("Cancel Download") }
+        },
+      )
+    }
+
+    // Disable Developer Mode Confirmation Dialog (after 7 taps while unlocked)
+    if (showDisableDeveloperConfirm) {
+      AlertDialog(
+        onDismissRequest = viewModel::dismissDisableDeveloperConfirm,
+        title = { Text("Disable Developer Options?") },
+        text = {
+          Text("Turn off Developer Options and disable remote WebView debugging? You can re-enable it anytime with 7 taps on Build Number.")
+        },
+        confirmButton = {
+          Button(onClick = viewModel::confirmDisableDeveloperMode) { Text("Disable") }
+        },
+        dismissButton = {
+          TextButton(onClick = viewModel::dismissDisableDeveloperConfirm) { Text("Keep Enabled") }
         },
       )
     }

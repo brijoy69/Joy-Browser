@@ -1,5 +1,6 @@
 package com.example.dns
 
+import com.example.security.joy_shield.SecurityBlockCategory
 import java.net.URI
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,12 +19,21 @@ enum class BlockedMimeHint {
 data class AdBlockDecision(
   val blocked: Boolean,
   val mimeHint: BlockedMimeHint = BlockedMimeHint.OTHER,
+  val blockCategory: SecurityBlockCategory = SecurityBlockCategory.ADS,
 )
 
 class AdBlocker {
 
   private val _blockedCount = MutableStateFlow(0)
   val blockedCount: StateFlow<Int> = _blockedCount.asStateFlow()
+
+  @Volatile private var cloudBlockedDomains: Set<String> = emptySet()
+  @Volatile private var cloudTrustedDomains: Set<String> = emptySet()
+
+  fun updateCloudThreatDomains(blockedDomains: Set<String>, trustedDomains: Set<String>) {
+    cloudBlockedDomains = blockedDomains
+    cloudTrustedDomains = trustedDomains
+  }
 
   private val builtInAdAndTrackerDomains: Set<String> =
     setOf(
@@ -458,12 +468,16 @@ class AdBlocker {
     val cleanReq = requestHost.trim().lowercase().removePrefix("www.")
     val cleanPage = pageHost?.trim()?.lowercase()?.removePrefix("www.")
 
-    if (matchesDomainSet(cleanReq, allowlist) || (cleanPage != null && matchesDomainSet(cleanPage, allowlist))) {
+    if (matchesDomainSet(cleanReq, allowlist) ||
+      matchesDomainSet(cleanReq, cloudTrustedDomains) ||
+      (cleanPage != null && matchesDomainSet(cleanPage, allowlist))
+    ) {
       return false
     }
 
     val blocked =
       matchesDomainSet(cleanReq, builtInAdAndTrackerDomains) ||
+        matchesDomainSet(cleanReq, cloudBlockedDomains) ||
         matchesDomainSet(cleanReq, customBlocklist) ||
         matchesDomainSet(cleanReq, aiBlocklist)
 
@@ -473,6 +487,37 @@ class AdBlocker {
     return blocked
   }
 
+  private val knownTrackerDomains: Set<String> =
+    setOf(
+      "google-analytics.com",
+      "analytics.google.com",
+      "googletagmanager.com",
+      "connect.facebook.net",
+      "pixel.facebook.com",
+      "analytics.twitter.com",
+      "analytics.tiktok.com",
+      "scorecardresearch.com",
+      "quantserve.com",
+      "chartbeat.net",
+      "hotjar.com",
+      "mixpanel.com",
+      "segment.io",
+      "api.segment.io",
+      "branch.io",
+      "appsflyer.com",
+      "adjust.com",
+      "demdex.net",
+      "omtrdc.net",
+      "2o7.net",
+      "krxd.net",
+      "bluekai.com",
+      "rlcdn.com",
+      "clarity.ms",
+      "mc.yandex.ru",
+      "histats.com",
+      "statcounter.com",
+    )
+
   fun evaluateSubresource(
     urlString: String,
     requestHost: String?,
@@ -481,6 +526,8 @@ class AdBlocker {
     enabled: Boolean,
     aggressiveMode: Boolean,
     strictMaxMode: Boolean = false,
+    antiTrackerEnabled: Boolean = true,
+    thirdPartyScriptRestriction: Boolean = false,
     customBlocklist: Set<String>,
     allowlist: Set<String>,
     aiBlocklist: Set<String> = emptySet(),
@@ -490,15 +537,23 @@ class AdBlocker {
     val cleanReq = requestHost?.trim()?.lowercase()?.removePrefix("www.")
     val cleanPage = pageHost?.trim()?.lowercase()?.removePrefix("www.")
 
-    if ((cleanReq != null && matchesDomainSet(cleanReq, allowlist)) ||
+    if ((cleanReq != null && (matchesDomainSet(cleanReq, allowlist) || matchesDomainSet(cleanReq, cloudTrustedDomains))) ||
       (cleanPage != null && matchesDomainSet(cleanPage, allowlist))
     ) {
       return AdBlockDecision(blocked = false)
     }
 
+    val isKnownTracker = cleanReq != null && matchesDomainSet(cleanReq, knownTrackerDomains)
+    if (isKnownTracker && !antiTrackerEnabled) {
+      // Tracker blocking disabled while ad blocking may remain enabled
+      return AdBlockDecision(blocked = false)
+    }
+
     val domainMatched =
       cleanReq != null &&
-        (matchesDomainSet(cleanReq, builtInAdAndTrackerDomains) ||
+        (isKnownTracker ||
+          matchesDomainSet(cleanReq, builtInAdAndTrackerDomains) ||
+          matchesDomainSet(cleanReq, cloudBlockedDomains) ||
           matchesDomainSet(cleanReq, customBlocklist) ||
           matchesDomainSet(cleanReq, aiBlocklist) ||
           (aggressiveMode && looksLikeAdSubdomain(cleanReq)))
@@ -522,10 +577,22 @@ class AdBlocker {
     }
 
     val isThirdParty = cleanReq != null && cleanPage != null && !isSameSite(cleanReq, cleanPage)
+    val restrictedScriptMatch =
+      thirdPartyScriptRestriction &&
+        isThirdParty &&
+        (pathNoQuery.endsWith(".js") || pathNoQuery.endsWith(".mjs")) &&
+        (lowerUrl.contains("track") ||
+          lowerUrl.contains("telemetry") ||
+          lowerUrl.contains("beacon") ||
+          lowerUrl.contains("pixel") ||
+          lowerUrl.contains("fingerprint") ||
+          lowerUrl.contains("collect"))
+
     val patternMatched =
-      (aggressiveMode &&
-        (videoAdEndpointPatterns.any { lowerUrl.contains(it) } ||
-          (isThirdParty && subresourceUrlPatterns.any { lowerUrl.contains(it) }))) ||
+      restrictedScriptMatch ||
+        (aggressiveMode &&
+          (videoAdEndpointPatterns.any { lowerUrl.contains(it) } ||
+            (isThirdParty && subresourceUrlPatterns.any { lowerUrl.contains(it) }))) ||
         (strictMaxMode && isThirdParty && strictMaxSubresourcePatterns.any { lowerUrl.contains(it) })
 
     if (!domainMatched && !patternMatched) {
@@ -533,7 +600,12 @@ class AdBlocker {
     }
 
     _blockedCount.update { it + 1 }
-    return AdBlockDecision(blocked = true, mimeHint = inferMimeHint(lowerUrl))
+    val category =
+      when {
+        isKnownTracker || restrictedScriptMatch -> SecurityBlockCategory.TRACKER
+        else -> SecurityBlockCategory.ADS
+      }
+    return AdBlockDecision(blocked = true, mimeHint = inferMimeHint(lowerUrl), blockCategory = category)
   }
 
   fun shouldBlockNavigation(
@@ -554,10 +626,11 @@ class AdBlocker {
     if (cleanPage != null && matchesDomainSet(cleanPage, allowlist)) return false
 
     val cleanReq = requestHost?.trim()?.lowercase()?.removePrefix("www.")
-    if (cleanReq != null && matchesDomainSet(cleanReq, allowlist)) return false
+    if (cleanReq != null && (matchesDomainSet(cleanReq, allowlist) || matchesDomainSet(cleanReq, cloudTrustedDomains))) return false
 
     if (cleanReq != null &&
       (matchesDomainSet(cleanReq, builtInAdAndTrackerDomains) ||
+        matchesDomainSet(cleanReq, cloudBlockedDomains) ||
         matchesDomainSet(cleanReq, customBlocklist) ||
         matchesDomainSet(cleanReq, aiBlocklist) ||
         looksLikeAdSubdomain(cleanReq))

@@ -37,10 +37,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -180,6 +182,9 @@ fun FloatingToolboxSheet(
   onTakeScreenshot: () -> Unit,
   onTranslatePage: () -> Unit,
   onCopyPageLink: () -> Unit,
+  onEnterPip: () -> Unit = {},
+  onOpenReaderMode: () -> Unit = {},
+
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var showScreenRecordDialog by remember { mutableStateOf(false) }
@@ -372,6 +377,27 @@ fun FloatingToolboxSheet(
 
       Spacer(modifier = Modifier.height(10.dp))
 
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        // Video PiP (Picture-in-Picture)
+        ToolboxBentoCard(
+          icon = Icons.Default.PictureInPictureAlt,
+          title = "Video PiP",
+          subtitle = "Jendela video mengambang",
+          isActive = false,
+          actionLabel = "PiP",
+          onClick = {
+            onDismiss()
+            onEnterPip()
+          },
+          modifier = Modifier.weight(1f),
+        )
+      }
+
+      Spacer(modifier = Modifier.height(10.dp))
+
       // Mode Game (180Hz Boost)
       Surface(
         shape = MaterialTheme.shapes.medium,
@@ -423,6 +449,18 @@ fun FloatingToolboxSheet(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
+        FilterChip(
+          selected = false,
+          onClick = {
+            onDismiss()
+            onOpenReaderMode()
+          },
+          label = { Text("Mode Baca") },
+          leadingIcon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp)) },
+        )
+
+
+
         FilterChip(
           selected = false,
           onClick = {

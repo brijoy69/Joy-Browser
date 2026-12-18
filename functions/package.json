@@ -1,0 +1,22 @@
+{
+  "name": "joy-browser-cloud-functions",
+  "version": "1.2.0",
+  "description": "Joy Browser Patch 1.2.0 Cloud Functions for Joy Shield Threat Intelligence, Sync & Push Updates",
+  "scripts": {
+    "build": "tsc",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "main": "lib/index.js",
+  "dependencies": {
+    "firebase-admin": "^13.0.1",
+    "firebase-functions": "^6.1.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  },
+  "private": true
+}

@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\\\].*');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidSyncDocType(docType) {
+      return docType in ['settings', 'preferences', 'theme', 'joy_shield_prefs', 'notifications'];
+    }
+
+    function isValidUserProfile(userId) {
+      return incoming().keys().hasOnly(['uid', 'displayName', 'email', 'cloudSyncEnabled', 'updatedAt'])
+        && incoming().uid == userId
+        && (!('displayName' in incoming()) || (incoming().displayName is string && incoming().displayName.size() <= 120))
+        && (!('email' in incoming()) || (incoming().email is string && incoming().email.size() <= 200))
+        && (!('cloudSyncEnabled' in incoming()) || incoming().cloudSyncEnabled is bool)
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function isValidBookmark(bookmarkId) {
+      return incoming().keys().hasOnly(['id', 'title', 'url', 'folder', 'pinnedToHome', 'isReadingList', 'isRead', 'sortOrder', 'updatedAt'])
+        && incoming().id == bookmarkId
+        && isNonEmptyString(incoming().title, 240)
+        && isNonEmptyString(incoming().url, 2048)
+        && (incoming().url.matches('^https?://.*'))
+        && isNonEmptyString(incoming().folder, 64)
+        && incoming().pinnedToHome is bool
+        && incoming().isReadingList is bool
+        && incoming().isRead is bool
+        && incoming().sortOrder is int
+        && incoming().sortOrder >= 0
+        && incoming().sortOrder <= 100000
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function isValidSyncDoc(docType) {
+      return isValidSyncDocType(docType)
+        && incoming().keys().hasOnly(['docType', 'payloadJson', 'schemaVersion', 'updatedAt'])
+        && incoming().docType == docType
+        && incoming().payloadJson is string
+        && incoming().payloadJson.size() >= 2
+        && incoming().payloadJson.size() <= 32768
+        && !incoming().payloadJson.matches('.*("browsingHistory"|"privateTabs"|"passwords"|"cookies"|"otpCode").*')
+        && incoming().schemaVersion is int
+        && incoming().schemaVersion >= 1
+        && incoming().schemaVersion <= 100
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function isValidSecurityReport(reportId) {
+      return incoming().keys().hasOnly(['reportId', 'reporterUid', 'reportedHost', 'category', 'reason', 'clientVersion', 'status', 'createdAt'])
+        && incoming().reportId == reportId
+        && incoming().reporterUid == request.auth.uid
+        && isNonEmptyString(incoming().reportedHost, 253)
+        && !incoming().reportedHost.matches('.*[?&=\\s/@].*')
+        && incoming().category in ['malware', 'phishing', 'scam', 'gambling', 'redirect', 'ad', 'tracker', 'download']
+        && isNonEmptyString(incoming().reason, 500)
+        && isNonEmptyString(incoming().clientVersion, 40)
+        && incoming().status == 'pending'
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time;
+    }
+
+    function isValidDeviceInstallation(installationId) {
+      return incoming().keys().hasOnly(['installationId', 'ownerUid', 'appVersion', 'securityDbVersion', 'notificationsEnabled', 'updatedAt'])
+        && incoming().installationId == installationId
+        && incoming().ownerUid == request.auth.uid
+        && isNonEmptyString(incoming().appVersion, 40)
+        && incoming().securityDbVersion is int
+        && incoming().securityDbVersion >= 0
+        && incoming().notificationsEnabled is bool
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    // Read-only server-published configuration
+    match /app_config/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Read-only signed Joy Shield threat database categories and manifest
+    match /threat_intelligence/{categoryId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Read-only official announcements & release notes
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Optional signed-in user sync workspace (never private history or private tabs)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create, update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(userId);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /bookmarks/{bookmarkId} {
+        allow read: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) && isValidBookmark(bookmarkId);
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      match /sync_docs/{docType} {
+        allow read: if isValidId(userId) && isValidSyncDocType(docType) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidSyncDocType(docType) && isOwner(userId) && isValidSyncDoc(docType);
+        allow delete: if isValidId(userId) && isValidSyncDocType(docType) && isOwner(userId);
+      }
+    }
+
+    // Authenticated host-only threat report submission
+    match /security_reports/{reportId} {
+      allow get, list: if isValidId(reportId) && isSignedIn() && existing().reporterUid == request.auth.uid;
+      allow create: if isValidId(reportId) && isSignedIn() && isValidSecurityReport(reportId);
+      allow update, delete: if false;
+    }
+
+    // Authenticated device registration for update notifications
+    match /device_installations/{installationId} {
+      allow get, list: if isValidId(installationId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(installationId) && isSignedIn() && isValidDeviceInstallation(installationId);
+      allow update: if isValidId(installationId) && isSignedIn() && existing().ownerUid == request.auth.uid && isValidDeviceInstallation(installationId);
+      allow delete: if isValidId(installationId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+    }
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

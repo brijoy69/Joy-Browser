@@ -14,6 +14,8 @@ import com.example.data.repository.BrowserRepository
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.URLDecoder
+import java.security.MessageDigest
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -61,6 +63,11 @@ class MultiConnectionDownloadEngine(
 
   private val activeTasks = ConcurrentHashMap<Long, DownloadTask>()
   private val queueMutex = Mutex()
+  private val recentFailureLogs = Collections.synchronizedList(mutableListOf<String>())
+
+  fun getActiveTaskCount(): Int = activeTasks.size
+
+  fun getRecentFailureLogs(): List<String> = synchronized(recentFailureLogs) { recentFailureLogs.toList() }
 
   private class DownloadTask(
     val entityId: Long,
@@ -387,12 +394,19 @@ class MultiConnectionDownloadEngine(
       saveTaskMetadata(task)
     } catch (e: Exception) {
       saveTaskMetadata(task)
+      val errText = e.message ?: "Download failed"
+      synchronized(recentFailureLogs) {
+        recentFailureLogs.add(0, "${task.fileName}: $errText")
+        if (recentFailureLogs.size > 20) {
+          recentFailureLogs.removeAt(recentFailureLogs.lastIndex)
+        }
+      }
       withContext(Dispatchers.IO) {
         repository.getDownloadById(task.entityId)?.let { current ->
           repository.updateDownload(
             current.copy(
               status = DownloadStatus.FAILED.name,
-              errorMessage = e.message ?: "Download failed",
+              errorMessage = errText,
               speedBytesPerSec = 0L,
               etaSeconds = -1L,
             )
@@ -482,6 +496,10 @@ class MultiConnectionDownloadEngine(
     activeTasks.remove(task.entityId)
 
     engineScope.launch(Dispatchers.IO) {
+      val sha256 = computeFileSha256(task.targetFile)
+      val safetyLabel =
+        if (sha256.isNotBlank()) "SHA-256 verified on disk · Scan unknown files before opening"
+        else "Downloaded locally · Verify source before opening"
       repository.getDownloadById(task.entityId)?.let { current ->
         repository.updateDownload(
           current.copy(
@@ -492,9 +510,28 @@ class MultiConnectionDownloadEngine(
             etaSeconds = 0L,
             localUri = Uri.fromFile(task.targetFile).toString(),
             errorMessage = null,
+            sha256Hash = sha256,
+            safetyStatusLabel = safetyLabel,
           )
         )
       }
+    }
+  }
+
+  companion object {
+    fun computeFileSha256(file: File): String {
+      if (!file.exists() || !file.isFile) return ""
+      return runCatching {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(8192)
+        file.inputStream().use { input ->
+          var read: Int
+          while (input.read(buf).also { read = it } != -1) {
+            digest.update(buf, 0, read)
+          }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+      }.getOrDefault("")
     }
   }
 

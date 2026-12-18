@@ -20,7 +20,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
@@ -63,6 +68,7 @@ import com.example.perf.MemoryMonitor
 import com.example.perf.MemorySnapshot
 import com.example.perf.RefreshRateMode
 import com.example.ui.components.BentoCard
+import com.example.ui.theme.JoySpacing
 import com.example.ui.theme.LocalJoyExtraColors
 import kotlin.math.roundToInt
 
@@ -100,6 +106,21 @@ fun SettingsScreen(
   onOpenDownloads: () -> Unit,
   onClearBrowsingData: (history: Boolean, cookies: Boolean, cache: Boolean) -> Unit,
   onRestoreDefaults: () -> Unit,
+  onSetPrivateTabsLock: (Boolean, String?) -> Unit = { _, _ -> },
+
+
+  onToggleHighContrast: (Boolean) -> Unit = {},
+  onToggleReducedMotion: (Boolean) -> Unit = {},
+  onToggleCompactDensity: (Boolean) -> Unit = {},
+  onBuildNumberTapped: () -> Unit = {},
+  onOpenDeveloperDashboard: () -> Unit = {},
+  cloudUserEmailMasked: String? = null,
+  cloudConnectionStatus: String = "Standby (Local Only)",
+  securityDatabaseVersion: Int = 100,
+  lastCloudSyncLabel: String = "Not yet synced",
+  onOpenJoyCloud: () -> Unit = {},
+  onOpenJoyShield: () -> Unit = {},
+  joyShieldSummary: String = "Active · Advanced",
 ) {
   DisposableEffect(Unit) {
     onStartTaskMonitor()
@@ -110,25 +131,27 @@ fun SettingsScreen(
   var showClearDataDialog by remember { mutableStateOf(false) }
   var showAboutDocDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
   var showRestoreConfirmDialog by remember { mutableStateOf(false) }
+  var showSetPinDialog by remember { mutableStateOf(false) }
+  var newPinInput by remember { mutableStateOf("") }
 
   Box(
     modifier = Modifier.fillMaxSize(),
     contentAlignment = Alignment.TopCenter,
   ) {
     LazyColumn(
-      contentPadding = PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
-      modifier = Modifier.fillMaxSize().widthIn(max = 640.dp),
+      contentPadding = PaddingValues(JoySpacing.LG),
+      verticalArrangement = Arrangement.spacedBy(JoySpacing.MD),
+      modifier = Modifier.fillMaxSize().widthIn(max = 680.dp),
     ) {
       item {
         Text(
           text = "Settings",
           style = MaterialTheme.typography.headlineMedium,
-          modifier = Modifier.padding(top = 4.dp),
+          modifier = Modifier.padding(top = JoySpacing.XS),
         )
       }
 
-      // 0. Live Task Manager & Performance
+      // 0. Performance & Live Task Engine
       item {
         BentoCard(containerColor = extra.bentoCardHighlight) {
           Row(
@@ -139,7 +162,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Live Task Manager",
+                text = "Performance & Engine",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
               )
@@ -246,13 +269,13 @@ fun SettingsScreen(
         }
       }
 
-      // 1. Appearance
+      // 1. Appearance & 15 Themes
       item {
         BentoCard(containerColor = MaterialTheme.colorScheme.surface) {
-          SectionTitle("Appearance")
+          SectionTitle("Appearance & Themes")
           SettingsActionRow(
             icon = Icons.Default.Palette,
-            title = "Theme & Mode",
+            title = "Theme Engine (15 Themes)",
             subtitle = "${settings.themeId.displayName} · ${settings.themeMode.label}",
             onClick = onOpenThemeSelector,
             testTag = "settings_theme_row",
@@ -313,16 +336,39 @@ fun SettingsScreen(
         }
       }
 
-      // 2. Search
+
+
+      // 2b. Joy Cloud & Shield Cloud Intelligence
       item {
         BentoCard(containerColor = MaterialTheme.colorScheme.surface) {
-          SectionTitle("Search")
+          SectionTitle("Joy Cloud")
+          SettingsActionRow(
+            icon = Icons.Default.CloudDone,
+            title = "Joy Cloud & Shield Intelligence",
+            subtitle = "$cloudConnectionStatus · Security DB v$securityDatabaseVersion",
+            onClick = onOpenJoyCloud,
+            testTag = "settings_joy_cloud_row",
+          )
+          HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+          SettingsInfoRow(
+            icon = Icons.Default.Cloud,
+            title = "Account & Sync",
+            subtitle =
+              if (cloudUserEmailMasked != null) "$cloudUserEmailMasked · $lastCloudSyncLabel"
+              else "Signed out (Optional) · Crashlytics ${if (settings.crashlyticsEnabled) "On" else "Paused"} · Perf ${if (settings.performanceMonitoringEnabled) "On" else "Paused"}",
+          )
+        }
+      }
+
+      // 3. Search & Privacy
+      item {
+        BentoCard(containerColor = MaterialTheme.colorScheme.surface) {
+          SectionTitle("Search & Privacy")
           SettingsInfoRow(
             icon = Icons.Default.Search,
             title = "Default Search Engine",
             subtitle = "Google (https://www.google.com)",
           )
-          HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
           SettingsSwitchRow(
             title = "Google Search Suggestions",
             subtitle = "Show autocomplete suggestions while typing",
@@ -335,13 +381,14 @@ fun SettingsScreen(
             checked = settings.voiceSearchEnabled,
             onCheckedChange = onToggleVoiceSearch,
           )
-        }
-      }
-
-      // 3. Privacy & Private Tab
-      item {
-        BentoCard(containerColor = MaterialTheme.colorScheme.surface) {
-          SectionTitle("Privacy & Security")
+          HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+          SettingsActionRow(
+            icon = Icons.Default.Shield,
+            title = "Joy Shield Security",
+            subtitle = joyShieldSummary,
+            onClick = onOpenJoyShield,
+            testTag = "settings_joy_shield_row",
+          )
           SettingsActionRow(
             icon = Icons.Default.Shield,
             title = "DNS Protection & Ad Blocking",
@@ -349,7 +396,6 @@ fun SettingsScreen(
             onClick = onOpenDnsProtection,
             testTag = "settings_dns_row",
           )
-          HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
           SettingsActionRow(
             icon = Icons.Default.CleaningServices,
             title = "Clear Browsing Data",
@@ -357,7 +403,6 @@ fun SettingsScreen(
             onClick = { showClearDataDialog = true },
             testTag = "settings_clear_data_row",
           )
-          HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
           SettingsSwitchRow(
             title = "Send Do Not Track",
             subtitle = "Include DNT & Sec-GPC headers on requests",
@@ -371,6 +416,18 @@ fun SettingsScreen(
             onCheckedChange = onToggleThirdPartyCookies,
           )
           HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+          SettingsSwitchRow(
+            title = "Kunci Tab Privat dengan PIN",
+            subtitle = if (settings.privateTabsLockEnabled) "Aktif · Memerlukan PIN untuk melihat tab privat" else "Nonaktif",
+            checked = settings.privateTabsLockEnabled,
+            onCheckedChange = { isChecked ->
+              if (isChecked && settings.privateTabsPinHash.isBlank()) {
+                showSetPinDialog = true
+              } else {
+                onSetPrivateTabsLock(isChecked, null)
+              }
+            },
+          )
           SettingsSwitchRow(
             title = "Close Private Tabs on Exit",
             subtitle = "Erase private session when Joy Browser closes",
@@ -401,10 +458,10 @@ fun SettingsScreen(
         }
       }
 
-      // 4. Browser & Tools
+      // 4. Browser, Downloads & Accessibility
       item {
         BentoCard(containerColor = MaterialTheme.colorScheme.surface) {
-          SectionTitle("Browser & Data")
+          SectionTitle("Browser & Accessibility")
           SettingsActionRow(
             icon = Icons.Default.History,
             title = "Browsing History",
@@ -423,6 +480,36 @@ fun SettingsScreen(
             checked = settings.openExternalLinksPrompt,
             onCheckedChange = onToggleExternalLinkPrompt,
           )
+          HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+          Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+            Icon(
+              Icons.Default.AccessibilityNew,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Visual Comfort & Layout Density", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+          }
+          SettingsSwitchRow(
+            title = "High Contrast Borders",
+            subtitle = "Strengthen card outlines & text contrast",
+            checked = settings.highContrastEnabled,
+            onCheckedChange = onToggleHighContrast,
+          )
+          SettingsSwitchRow(
+            title = "Reduced Motion",
+            subtitle = "Minimize decorative UI animations",
+            checked = settings.reducedMotionEnabled,
+            onCheckedChange = onToggleReducedMotion,
+          )
+          SettingsSwitchRow(
+            title = "Compact Bento Density",
+            subtitle = "Tighter vertical card spacing on Home",
+            checked = settings.compactDensityEnabled,
+            onCheckedChange = onToggleCompactDensity,
+          )
+          HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
           SettingsActionRow(
             icon = Icons.Default.Restore,
             title = "Restore Default Settings",
@@ -432,15 +519,41 @@ fun SettingsScreen(
         }
       }
 
-      // 5. About
+      // 5. About & 7-Tap Developer Mode Unlock
       item {
         BentoCard(containerColor = MaterialTheme.colorScheme.surface) {
-          SectionTitle("About")
-          SettingsInfoRow(
-            icon = Icons.Default.Info,
-            title = "Joy Browser",
-            subtitle = "Version 1.0 (Build 1) · Brijoy Software",
-          )
+          SectionTitle("About Joy Browser")
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier.fillMaxWidth()
+                .clickable { onBuildNumberTapped() }
+                .padding(vertical = 10.dp)
+                .testTag("settings_about_build_row"),
+          ) {
+            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text("Joy Browser v3.0", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+              Text(
+                text =
+                  if (settings.developerModeUnlocked) "Build 300 · Developer Mode Enabled (Tap 7x to disable)"
+                  else "Build 300 · Brijoy Software (Tap 7x for Dev)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+          if (settings.developerModeUnlocked) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
+            SettingsActionRow(
+              icon = Icons.Default.Code,
+              title = "Developer Options",
+              subtitle = "Web rendering, network, Joy Shield & log inspector",
+              onClick = onOpenDeveloperDashboard,
+              testTag = "settings_developer_dashboard_row",
+            )
+          }
           HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
           SettingsActionRow(
             icon = Icons.Default.Info,
@@ -509,6 +622,49 @@ fun SettingsScreen(
       title = { Text(title) },
       text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
       confirmButton = { TextButton(onClick = { showAboutDocDialog = null }) { Text("Close") } },
+    )
+  }
+
+  if (showSetPinDialog) {
+    AlertDialog(
+      onDismissRequest = { showSetPinDialog = false },
+      title = { Text("Atur PIN Tab Privat") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text("Masukkan PIN 4-digit baru:")
+          androidx.compose.material3.OutlinedTextField(
+            value = newPinInput,
+            onValueChange = { if (it.length <= 8) newPinInput = it },
+            label = { Text("PIN") },
+            singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+              keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword
+            ),
+            modifier = Modifier.fillMaxWidth().testTag("set_pin_input"),
+          )
+        }
+      },
+      confirmButton = {
+        Button(
+          onClick = {
+            if (newPinInput.isNotBlank()) {
+              onSetPrivateTabsLock(true, newPinInput)
+              showSetPinDialog = false
+              newPinInput = ""
+            }
+          },
+          enabled = newPinInput.length >= 4,
+          modifier = Modifier.testTag("set_pin_confirm"),
+        ) {
+          Text("Simpan PIN")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showSetPinDialog = false }) {
+          Text("Batal")
+        }
+      },
     )
   }
 }

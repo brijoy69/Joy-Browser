@@ -1,0 +1,944 @@
+﻿JOY BROWSER
+
+COMPLETE VISUAL OVERHAUL
+
+FINAL UI/UX DESIGN & IMPLEMENTATION PATCH
+
+Product: Joy Browser
+Release: Major UI/UX Evolution
+Platform: Android
+Architecture: Chromium Engine + Rust Components
+Design Language: Android Flat Design × Material 3 × Bento Grid
+Visual Philosophy: Minimalist, Premium, Adaptive, Functional
+
+---
+
+01. DESIGN VISION
+
+Rebuild the entire Joy Browser interface into a modern flagship-quality Android browser.
+
+The redesign must establish a recognizable Joy Browser identity rather than copying another browser's interface.
+
+Core Design Principles
+
+1. Minimalist — remove unnecessary visual clutter.
+2. Functional — every component must have a practical purpose.
+3. Adaptive — support different screen sizes and orientations.
+4. Consistent — use one unified design system.
+5. Elegant — subtle shadows, balanced spacing, and smooth transitions.
+6. Lightweight — prioritize performance on low-end Android devices.
+7. Accessible — comfortable touch targets, readable text, and contrast.
+
+Design References
+
+- Android Material Design 3.
+- Modern Android system applications.
+- Bento Grid layouts.
+- Golden Ratio-inspired hierarchy.
+- Premium flat design.
+- Soft pastel aesthetics.
+
+---
+
+02. GLOBAL DESIGN SYSTEM
+
+2.1 Layout System
+
+Implement a unified layout system across the application.
+
+- Bento Grid composition.
+- Golden Ratio-inspired visual hierarchy.
+- Consistent spacing scale.
+- Reusable card components.
+- Responsive columns.
+- Standardized corner radii.
+- Consistent icon dimensions.
+- Predictable navigation patterns.
+
+2.2 Spacing
+
+Use an 8dp-based spacing system.
+
+Token| Value
+XS| 4dp
+SM| 8dp
+MD| 12dp
+LG| 16dp
+XL| 24dp
+XXL| 32dp
+Section| 40dp
+
+2.3 Corner Radius
+
+Component| Radius
+Small buttons| 12dp
+Search bar| 20dp
+Cards| 20dp
+Dialogs| 24dp
+Large panels| 28dp
+Circular controls| 50%
+
+2.4 Elevation
+
+- Use subtle elevation.
+- Avoid excessive shadows.
+- Avoid unnecessary glassmorphism.
+- Maintain clear separation between surfaces.
+- Use borders where shadows are unnecessary.
+
+2.5 Touch Targets
+
+- Minimum 48dp interactive touch targets.
+- Clear pressed states.
+- Comfortable spacing between adjacent actions.
+- Support accessibility scaling.
+
+---
+
+03. JOY BROWSER COLOR & THEME ENGINE
+
+3.1 Default Theme
+
+System Adaptive (Auto)
+
+This is the factory default theme.
+
+Automatically follow Android's appearance settings.
+
+Android System| Joy Browser
+Light Mode| Joy Light
+Dark Mode| Joy Dark
+Scheduled Dark Mode| Automatic switching
+System setting changed| Instant UI adaptation
+
+No application restart should be required.
+
+3.2 Theme Selection
+
+Implement the following 15 themes:
+
+1. System Adaptive (Default).
+2. Joy Pastel.
+3. Ocean Blue.
+4. Lavender Dream.
+5. Mint Fresh.
+6. Sakura Pink.
+7. Sunset Orange.
+8. Forest Green.
+9. Midnight AMOLED.
+10. Pure Black.
+11. Arctic White.
+12. Graphite.
+13. Cyber Neon.
+14. Rose Gold.
+15. Soft Beige.
+
+3.3 Theme Modes
+
+Provide four appearance modes:
+
+- System Adaptive.
+- Always Light.
+- Always Dark.
+- AMOLED Black.
+
+Manual selection must override Android system appearance until the user returns to System Adaptive.
+
+3.4 Theme Behavior
+
+- Apply themes globally.
+- Persist theme preferences.
+- Update components without restarting.
+- Avoid startup theme flickering.
+- Maintain readable text contrast.
+- Support custom accent colors.
+- Provide theme previews.
+- Support system accessibility settings.
+
+3.5 Color Tokens
+
+Centralize all color definitions.
+
+Required tokens:
+
+- Background.
+- Surface.
+- Surface Variant.
+- Primary.
+- Secondary.
+- Accent.
+- Text Primary.
+- Text Secondary.
+- Outline.
+- Divider.
+- Success.
+- Warning.
+- Error.
+
+Never hardcode unrelated colors inside individual UI components.
+
+---
+
+04. HOME SCREEN — FLAGSHIP REDESIGN
+
+4.1 Main Structure
+
+Create a responsive Bento Grid homepage.
+
+A. Header
+
+- Joy Browser logo.
+- Compact greeting/date.
+- Profile shortcut.
+- Settings shortcut.
+
+B. Main Search Component
+
+Make the Google search bar the main visual focus.
+
+Features:
+
+- Google search integration.
+- URL detection.
+- Search suggestions.
+- Voice search where supported.
+- Image search shortcut.
+- Clipboard detection.
+- Paste and Go.
+- Search history.
+- Clear input.
+
+C. Quick Access
+
+Default shortcuts:
+
+1. Google.
+2. YouTube.
+3. Gmail.
+4. Google Maps.
+5. Google Drive.
+6. Google Translate.
+7. Google Photos.
+8. Google News.
+
+Features:
+
+- Add shortcut.
+- Remove shortcut.
+- Edit shortcut.
+- Drag-and-drop arrangement.
+- Custom names.
+- Custom URLs.
+- Automatic favicons.
+- Restore default shortcuts.
+
+D. Quick Tools
+
+- Downloads.
+- Bookmarks.
+- History.
+- Private Tab.
+- QR Scanner.
+- Settings.
+
+E. Optional Widgets
+
+- Recently visited websites.
+- Frequently visited websites.
+- Continue browsing.
+- Customizable homepage sections.
+
+All homepage sections must be configurable.
+
+---
+
+05. ADDRESS BAR & SEARCH UI
+
+Redesign the complete address bar.
+
+Visual Requirements
+
+- Rounded modern design.
+- Clean search icon.
+- Consistent padding.
+- Theme-aware surfaces.
+- Smooth focus transitions.
+- Clear loading indication.
+
+Functional Requirements
+
+- URL and query detection.
+- Google as default search engine.
+- Search suggestions.
+- Search history.
+- Clipboard URL detection.
+- Paste and Go.
+- Voice search.
+- QR URL input.
+- Clear history.
+
+Loading State
+
+Display a subtle progress indicator without obstructing the website.
+
+---
+
+06. NAVIGATION TOOLBAR
+
+Create a clean and consistent browser navigation bar.
+
+Primary Controls
+
+1. Back.
+2. Forward.
+3. Home.
+4. Tabs.
+5. Menu.
+
+Requirements
+
+- Consistent iconography.
+- Minimum 48dp touch targets.
+- Clear disabled states.
+- Active-state feedback.
+- Smooth interactions.
+- Correct gesture navigation insets.
+- Optional toolbar customization.
+
+The toolbar must remain usable during webpage scrolling.
+
+---
+
+07. TAB MANAGEMENT
+
+Build a modern visual tab switcher.
+
+Tab Cards
+
+- Website preview.
+- Website favicon.
+- Website title.
+- Close button.
+- Active tab indicator.
+- Tab counter.
+
+Interactions
+
+- Swipe to close.
+- Long press for actions.
+- Drag-and-drop arrangement.
+- Duplicate tab.
+- Share tab.
+- Open in private mode.
+- Restore recently closed tabs.
+- Close all tabs.
+
+Layout
+
+- Responsive tab grid.
+- Lightweight thumbnails.
+- Smooth tab transitions.
+- Consistent card proportions.
+
+---
+
+08. PRIVATE BROWSING
+
+Create a distinctive Private Mode.
+
+Visual Identity
+
+- Dark graphite surfaces.
+- Purple accent.
+- Private browsing icon.
+- Clear private-session indicator.
+
+Features
+
+- New private tab.
+- Private search.
+- Private tab overview.
+- Private tab counter.
+- Close all private tabs.
+
+Privacy Information
+
+Explain what Private Mode protects and what it does not protect.
+
+Do not imply complete anonymity or protection against network monitoring.
+
+---
+
+09. DOWNLOAD MANAGER
+
+Create a dedicated download management interface.
+
+Main Sections
+
+- Active.
+- Paused.
+- Completed.
+- Failed.
+
+Download Cards
+
+Display:
+
+- File name.
+- File icon or thumbnail.
+- File type.
+- Download progress.
+- Download speed.
+- Downloaded size.
+- Total file size.
+- Estimated remaining time.
+- Download status.
+
+Controls
+
+- Pause.
+- Resume.
+- Cancel.
+- Retry.
+- Open.
+- Share.
+- Delete.
+- Clear completed.
+
+Visual Improvements
+
+- Smooth progress bars.
+- Clear status indicators.
+- File-specific icons.
+- Thumbnail previews.
+- Empty states.
+- Download notifications.
+
+Any advanced download acceleration must be implemented as a real networking feature, not a decorative speed indicator.
+
+---
+
+10. BOOKMARKS & READING LIST
+
+Bookmarks
+
+- Grid and list views.
+- Website favicon.
+- Page title.
+- Website URL.
+- Folder organization.
+- Search.
+- Edit.
+- Delete.
+- Import/export.
+
+Reading List
+
+- Save pages for later.
+- Reading status.
+- Saved date.
+- Search.
+- Remove entries.
+
+Use clean cards and consistent layouts.
+
+---
+
+11. BROWSING HISTORY
+
+Implement chronological browsing history.
+
+Sections
+
+- Today.
+- Yesterday.
+- Previous dates.
+
+Features
+
+- Search history.
+- Website favicon.
+- Visit timestamp.
+- Delete individual entry.
+- Select multiple entries.
+- Clear history.
+- Time-range filters.
+
+Provide confirmation before destructive operations.
+
+---
+
+12. MAIN MENU & CONTEXT MENU
+
+12.1 Main Menu
+
+Organize actions into clear sections.
+
+- New Tab.
+- New Private Tab.
+- Downloads.
+- Bookmarks.
+- History.
+- Share.
+- Find in Page.
+- Translate.
+- Desktop Site.
+- Add to Home Screen.
+- Print.
+- Settings.
+
+12.2 Context Menu
+
+Support appropriate actions for selected content.
+
+- Copy text.
+- Copy link.
+- Open link in new tab.
+- Open link in private tab.
+- Download image.
+- Save image.
+- Share.
+- Search selected text.
+
+Use contextual actions based on the selected content.
+
+---
+
+13. COMPLETE SETTINGS INTERFACE
+
+Rebuild Settings into categorized sections.
+
+General
+
+- Homepage.
+- Search engine.
+- Startup behavior.
+- Language.
+- Download location.
+- Browser appearance.
+
+Appearance
+
+- Theme selection.
+- Accent color.
+- Light/Dark mode.
+- Toolbar position.
+- Homepage customization.
+- Font size.
+- Interface density.
+- Animation preferences.
+
+Privacy & Security
+
+- Joy Shield.
+- Tracking protection.
+- Pop-up blocking.
+- Website permissions.
+- Notification permissions.
+- Clear browsing data.
+- Safe Browsing.
+- Password and autofill settings.
+
+Downloads
+
+- Default download location.
+- Ask where to save.
+- Download notifications.
+- Concurrent downloads where supported.
+
+Accessibility
+
+- Text scaling.
+- High contrast.
+- Reduced motion.
+- Larger touch targets.
+- Screen reader labels.
+
+About Joy Browser
+
+- Logo.
+- Application version.
+- Build number.
+- Chromium version.
+- Rust component version.
+- Open-source licenses.
+- Update information.
+- Developer information.
+
+---
+
+14. JOY SHIELD DASHBOARD
+
+Integrate Joy Shield into the visual design system.
+
+Dashboard
+
+- Overall protection status.
+- Blocked trackers.
+- Blocked pop-ups.
+- Blocked malicious domains.
+- Protection configuration.
+
+Indicators
+
+- Secure connection.
+- Tracking protection.
+- Website permissions.
+- Suspicious website warnings.
+- Blocked content status.
+
+Status Colors
+
+- Green: protection active or safe status.
+- Amber: warning or suspicious activity.
+- Red: dangerous or blocked activity.
+
+Display only genuine protection statistics obtained from the actual blocking engine.
+
+---
+
+15. DEVELOPER MODE
+
+Implement a professional Developer Mode dashboard.
+
+Unlock Mechanism
+
+1. Open About Joy Browser.
+2. Locate the build number.
+3. Tap seven times.
+4. Reveal Developer Mode activation.
+5. Display a confirmation message.
+
+Developer Dashboard
+
+- Developer Mode status.
+- WebView debugging.
+- Remote debugging.
+- Chromium diagnostics.
+- JavaScript console where implemented.
+- Network inspection where implemented.
+- GPU information.
+- Rendering diagnostics.
+- Cache inspection.
+- Experimental flags.
+
+Visual Style
+
+- Professional diagnostic dashboard.
+- Monospaced diagnostic information.
+- Organized sections.
+- Clear experimental warnings.
+- Readable logs.
+
+Never expose dangerous debugging interfaces to production websites.
+
+---
+
+16. PAGE LOADING & ERROR INTERFACE
+
+Loading Experience
+
+- Thin progress bar.
+- Smooth transitions.
+- Loading indicator.
+- Refresh status.
+- Website loading feedback.
+
+Error Pages
+
+Create branded error pages for:
+
+- No internet connection.
+- DNS failure.
+- Website unavailable.
+- SSL/TLS errors.
+- Navigation failure.
+- Unsupported content.
+
+Each page provides:
+
+- Clear error description.
+- Retry button.
+- Back button.
+- Optional technical details.
+
+Do not bypass certificate validation to make error pages disappear.
+
+---
+
+17. WEBSITE INFORMATION PANEL
+
+Display a modern website information panel.
+
+Information:
+
+- Website domain.
+- Connection security.
+- Permissions.
+- Cookies and site data controls where supported.
+- Tracking protection status.
+
+Provide clear permission controls.
+
+---
+
+18. ICONOGRAPHY
+
+Use one consistent icon family.
+
+Requirements:
+
+- Consistent stroke weight.
+- Consistent dimensions.
+- Clear meaning.
+- Filled icons for selected states where appropriate.
+- No random mixing of icon styles.
+- Accessible labels for screen readers.
+
+Use scalable vector icons wherever possible.
+
+---
+
+19. TYPOGRAPHY
+
+Use a modern Android-compatible sans-serif font.
+
+Hierarchy
+
+Type| Purpose
+Display| Major screen titles
+Headline| Section headings
+Title| Card titles
+Body| Main descriptions
+Label| Buttons and navigation
+Caption| Secondary information
+
+Avoid excessive font weights, uppercase text, and inconsistent typography.
+
+---
+
+20. ANIMATION & MICRO-INTERACTIONS
+
+Implement subtle animations.
+
+Required
+
+- Page transitions.
+- Tab switching.
+- Menu expansion.
+- Bottom sheet presentation.
+- Search focus.
+- Button feedback.
+- Theme switching.
+- Download progress.
+- Loading indicators.
+- Toast notifications.
+- Pull-to-refresh.
+
+Rules
+
+- Consistent easing.
+- Short durations for simple interactions.
+- No unnecessary animation loops.
+- Never delay user actions.
+- Respect Android reduced-motion settings.
+- Optimize for low-end devices.
+
+---
+
+21. RESPONSIVE DESIGN
+
+Support multiple device categories.
+
+Compact
+
+- Standard smartphones.
+- Single-column homepage.
+- Bottom navigation.
+- Compact Bento Grid.
+
+Medium
+
+- Large smartphones.
+- Foldable devices.
+- Flexible two-column layouts.
+- Adaptive tab switcher.
+
+Expanded
+
+- Tablets.
+- Desktop-sized windows.
+- Navigation rail.
+- Multi-pane layouts.
+- Expanded browsing controls.
+
+Never stretch compact mobile cards across unnecessarily large screens.
+
+---
+
+22. ANDROID SYSTEM INTEGRATION
+
+Implement proper Android UI integration.
+
+- Edge-to-edge layout.
+- Status bar insets.
+- Navigation bar insets.
+- Gesture navigation.
+- Three-button navigation.
+- Display cutouts.
+- Keyboard-aware layouts.
+- Orientation changes.
+- System theme updates.
+- Dynamic color support where appropriate.
+
+Avoid overlapping system navigation elements.
+
+---
+
+23. EMPTY STATES & NOTIFICATIONS
+
+Every major screen must have a proper empty state.
+
+Examples:
+
+- No bookmarks.
+- No downloads.
+- No history.
+- No open tabs.
+- No reading list.
+- No blocked threats.
+
+Provide:
+
+- Appropriate icon or illustration.
+- Short explanation.
+- Relevant action.
+
+Notifications and feedback must clearly indicate:
+
+- Successful operations.
+- Failed operations.
+- Permission requests.
+- Download completion.
+- Invalid URLs.
+- Settings changes.
+
+---
+
+24. PERFORMANCE OPTIMIZATION
+
+The new interface must not compromise Chromium browsing performance.
+
+Requirements
+
+- Reusable components.
+- Lazy rendering for long lists.
+- Efficient image thumbnails.
+- Minimal unnecessary UI rebuilds.
+- Lightweight animations.
+- Efficient state management.
+- Proper lifecycle management.
+- No memory leaks.
+- No excessive blur effects.
+- Smooth scrolling.
+- No layout jumps.
+
+Keep browser rendering and application UI responsibilities separated.
+
+---
+
+25. TECHNICAL IMPLEMENTATION RULES
+
+1. Preserve all existing Chromium functionality.
+2. Preserve Rust integrations.
+3. Separate UI presentation from browser logic.
+4. Centralize design tokens.
+5. Build reusable components.
+6. Use a consistent navigation architecture.
+7. Persist appearance preferences.
+8. Ensure every button has a real action.
+9. Avoid decorative fake functionality.
+10. Avoid unnecessary dependencies.
+11. Test all themes.
+12. Test different screen sizes.
+13. Test low-end Android devices.
+14. Prevent regressions in existing browser functionality.
+15. Keep security-related controls connected to real security implementations.
+
+---
+
+26. FINAL ACCEPTANCE TESTING
+
+Visual Identity
+
+- [ ] Joy Browser branding.
+- [ ] System Adaptive default theme.
+- [ ] All 15 color themes.
+- [ ] AMOLED support.
+- [ ] Consistent typography.
+- [ ] Consistent iconography.
+- [ ] Bento Grid homepage.
+- [ ] Golden Ratio-inspired hierarchy.
+
+Browser Interface
+
+- [ ] Homepage.
+- [ ] Address bar.
+- [ ] Search interface.
+- [ ] Navigation toolbar.
+- [ ] Tab switcher.
+- [ ] Main menu.
+- [ ] Context menu.
+- [ ] Loading interface.
+
+Browser Features
+
+- [ ] Private Mode.
+- [ ] Download Manager.
+- [ ] Bookmarks.
+- [ ] Reading List.
+- [ ] History.
+- [ ] Find in Page.
+- [ ] Website information.
+
+Advanced Features
+
+- [ ] Joy Shield.
+- [ ] Developer Mode.
+- [ ] Complete Settings.
+- [ ] About Browser.
+- [ ] Chromium diagnostics.
+
+Technical Quality
+
+- [ ] Android edge-to-edge.
+- [ ] Responsive layouts.
+- [ ] System theme detection.
+- [ ] No UI crashes.
+- [ ] No broken buttons.
+- [ ] No overlapping components.
+- [ ] No unreadable text.
+- [ ] No theme inconsistencies.
+- [ ] No performance regression.
+
+---
+
+FINAL DIRECTIVE
+
+Build Joy Browser as a distinctive, premium Android browser with a complete and unified visual identity.
+
+The first impression must be clean, modern, elegant, and immediately understandable.
+
+The default experience must automatically follow Android Light/Dark settings.
+
+The homepage must prioritize Google Search and customizable quick-access shortcuts.
+
+All secondary features must remain accessible without cluttering the main browsing experience.
+
+The design must remain lightweight, responsive, accessible, and fully functional.
+
+Do not sacrifice performance, security, or functionality for visual effects.
+
+Do not deliver mockup-only screens. Every implemented interface must connect to its actual browser functionality.
+
+FINAL GOAL: JOY BROWSER — SIMPLE TO USE. BEAUTIFUL TO LOOK AT. POWERFUL UNDER THE HOOD.

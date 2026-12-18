@@ -1,10 +1,13 @@
 package com.example.ui.screens
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,13 +28,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -45,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,13 +58,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.model.BookmarkEntity
 import com.example.data.model.HistoryEntity
@@ -70,6 +78,8 @@ import com.example.ui.components.BentoCard
 import com.example.ui.components.GoogleShortcutTile
 import com.example.ui.components.JoyLogoMark
 import com.example.ui.components.JoySearchBar
+import com.example.ui.theme.JoyRadius
+import com.example.ui.theme.JoySpacing
 import com.example.ui.theme.LocalJoyExtraColors
 import com.example.ui.theme.PrivatePalette
 import java.text.SimpleDateFormat
@@ -96,6 +106,8 @@ fun HomeScreen(
   onOpenDownloads: () -> Unit,
   onOpenDnsProtection: () -> Unit,
   onOpenThemeSelector: () -> Unit,
+  onOpenSettings: () -> Unit = {},
+
   onAddShortcut: (title: String, url: String) -> Unit,
   onUpdateShortcut: (ShortcutEntity) -> Unit,
   onDeleteShortcut: (Long) -> Unit,
@@ -103,11 +115,35 @@ fun HomeScreen(
   onRestoreDefaultShortcuts: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val context = LocalContext.current
+  val lifecycleOwner = LocalLifecycleOwner.current
   val extra = LocalJoyExtraColors.current
   var query by remember { mutableStateOf("") }
+  var clipboardText by remember { mutableStateOf<String?>(null) }
   var showAddShortcutDialog by remember { mutableStateOf(false) }
   var editingShortcut by remember { mutableStateOf<ShortcutEntity?>(null) }
   var editingIndex by remember { mutableStateOf(-1) }
+
+  fun readClipboardBannerText(): String? {
+    return runCatching {
+      val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+      val raw = cb?.primaryClip?.getItemAt(0)?.text?.toString()?.trim()
+      if (!raw.isNullOrBlank() && raw.length <= 240 && (raw.contains(".") || raw.startsWith("http"))) {
+        raw
+      } else null
+    }.getOrNull()
+  }
+
+  DisposableEffect(lifecycleOwner) {
+    clipboardText = readClipboardBannerText()
+    val observer = LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_RESUME) {
+        clipboardText = readClipboardBannerText()
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
 
   val greetingText = remember {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -121,23 +157,29 @@ fun HomeScreen(
     SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date())
   }
 
-  Box(
+  val cardSpacing = if (settings.compactDensityEnabled) JoySpacing.MD else JoySpacing.LG
+
+  BoxWithConstraints(
     modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     contentAlignment = Alignment.TopCenter,
   ) {
+    val isWideLayout = maxWidth >= 600.dp
+    val maxContentWidth = if (isWideLayout) 920.dp else 640.dp
+    val shortcutColumns = if (isWideLayout) 6 else 4
+
     LazyColumn(
-      modifier = Modifier.fillMaxSize().widthIn(max = 640.dp),
-      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+      modifier = Modifier.fillMaxSize().widthIn(max = maxContentWidth),
+      contentPadding = PaddingValues(horizontal = JoySpacing.LG, vertical = JoySpacing.MD),
+      verticalArrangement = Arrangement.spacedBy(cardSpacing),
     ) {
-      // 1. Header + Logo + Greeting
+      // 1. Minimalist Brand Header + Theme Chip + Settings Action
       item {
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+          modifier = Modifier.fillMaxWidth().padding(top = JoySpacing.XS),
         ) {
           JoyLogoMark(size = 40.dp)
-          Spacer(modifier = Modifier.width(12.dp))
+          Spacer(modifier = Modifier.width(JoySpacing.MD))
           Column(modifier = Modifier.weight(1f)) {
             Text(
               text = stringResource(R.string.app_name),
@@ -159,7 +201,7 @@ fun HomeScreen(
           ) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
               Icon(
                 imageVector = Icons.Default.Palette,
@@ -172,13 +214,26 @@ fun HomeScreen(
                 text = settings.themeId.displayName,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
+          }
+          Spacer(modifier = Modifier.width(4.dp))
+          IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.testTag("home_settings_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Settings,
+              contentDescription = stringResource(R.string.nav_settings),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
           }
         }
       }
 
-      // 2. Google Search Bar
+      // 2. Unified Omnibar Search + Clipboard Paste & Go
       item {
         JoySearchBar(
           query = query,
@@ -198,16 +253,20 @@ fun HomeScreen(
           voiceSearchEnabled = settings.voiceSearchEnabled,
           onVoiceSearchClick = onVoiceSearchClick,
           placeholder = stringResource(R.string.search_placeholder),
+          clipboardText = clipboardText,
+          onPasteAndGo = { pasted ->
+            query = ""
+            onNavigateUrl(pasted)
+          },
         )
       }
 
       // 3. Golden Ratio (1.618 : 1) Bento Status Row: DNS Protection + Private Tab
       item {
         Row(
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          horizontalArrangement = Arrangement.spacedBy(JoySpacing.MD),
           modifier = Modifier.fillMaxWidth(),
         ) {
-          // Larger Golden Ratio card (1.618f) -> DNS & Ad Protection
           BentoCard(
             containerColor = extra.bentoCardHighlight,
             onClick = onOpenDnsProtection,
@@ -233,7 +292,7 @@ fun HomeScreen(
                   modifier = Modifier.size(18.dp),
                 )
               }
-              Spacer(modifier = Modifier.width(8.dp))
+              Spacer(modifier = Modifier.width(JoySpacing.SM))
               Text(
                 text = if (dnsStatus.isDohEnabled) "DNS Protected" else "System DNS",
                 style = MaterialTheme.typography.titleMedium,
@@ -261,9 +320,8 @@ fun HomeScreen(
             )
           }
 
-          // Complementary Golden Ratio card (1f) -> Private Tab
           Surface(
-            shape = MaterialTheme.shapes.large,
+            shape = RoundedCornerShape(JoyRadius.Card),
             color = PrivatePalette.Surface,
             border = BorderStroke(1.dp, PrivatePalette.Primary.copy(alpha = 0.45f)),
             modifier =
@@ -316,12 +374,13 @@ fun HomeScreen(
         }
       }
 
-      // 4. Quick Actions Strip (<= 2 taps to every core function)
+      // 4. Quick Tools Strip (<= 2 taps to every core function + FiaAI)
       item {
         LazyRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(JoySpacing.SM),
           modifier = Modifier.fillMaxWidth(),
         ) {
+
           item {
             QuickActionPill(
               icon = Icons.Default.Add,
@@ -425,15 +484,15 @@ fun HomeScreen(
           )
           Spacer(modifier = Modifier.height(10.dp))
 
-          val rows = shortcuts.chunked(4)
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          val rows = shortcuts.chunked(shortcutColumns)
+          Column(verticalArrangement = Arrangement.spacedBy(JoySpacing.SM)) {
             rows.forEachIndexed { rowIdx, rowItems ->
               Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
               ) {
                 rowItems.forEachIndexed { colIdx, shortcut ->
-                  val globalIndex = rowIdx * 4 + colIdx
+                  val globalIndex = rowIdx * shortcutColumns + colIdx
                   GoogleShortcutTile(
                     shortcut = shortcut,
                     onClick = { onNavigateUrl(shortcut.url) },
@@ -444,7 +503,7 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                   )
                 }
-                repeat(4 - rowItems.size) {
+                repeat(shortcutColumns - rowItems.size) {
                   Spacer(modifier = Modifier.weight(1f))
                 }
               }
@@ -453,116 +512,60 @@ fun HomeScreen(
         }
       }
 
-      // 6. Recent Bookmarks (pinned)
-      if (settings.showRecentBookmarks && pinnedBookmarks.isNotEmpty()) {
+      // 6 & 7. Pinned Bookmarks & Recently Visited (Responsive 2-column Bento on Tablets/Foldables)
+      val showPinned = settings.showRecentBookmarks && pinnedBookmarks.isNotEmpty()
+      val showRecent = settings.showRecentlyVisited && recentHistory.isNotEmpty()
+
+      if (isWideLayout && (showPinned || showRecent)) {
         item {
-          BentoCard(
-            containerColor = extra.bentoCardAlt,
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(JoySpacing.MD),
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Text(
-                text = "Pinned Bookmarks",
-                style = MaterialTheme.typography.titleMedium,
+            if (showPinned) {
+              PinnedBookmarksBento(
+                pinnedBookmarks = pinnedBookmarks,
+                containerColor = extra.bentoCardAlt,
+                onNavigateUrl = onNavigateUrl,
+                onOpenBookmarks = onOpenBookmarks,
                 modifier = Modifier.weight(1f),
               )
-              TextButton(onClick = onOpenBookmarks) { Text("See all") }
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              items(pinnedBookmarks.take(8), key = { it.id }) { bm ->
-                Surface(
-                  shape = MaterialTheme.shapes.small,
-                  color = MaterialTheme.colorScheme.surface,
-                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
-                  modifier = Modifier.clickable { onNavigateUrl(bm.url) },
-                ) {
-                  Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                  ) {
-                    Icon(
-                      imageVector = Icons.Default.Bookmark,
-                      contentDescription = null,
-                      tint = MaterialTheme.colorScheme.primary,
-                      modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                      text = bm.title,
-                      style = MaterialTheme.typography.labelLarge,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                      modifier = Modifier.widthIn(max = 130.dp),
-                    )
-                  }
-                }
-              }
+            if (showRecent) {
+              RecentlyVisitedBento(
+                recentHistory = recentHistory,
+                onNavigateUrl = onNavigateUrl,
+                onOpenHistory = onOpenHistory,
+                modifier = Modifier.weight(1f),
+              )
             }
+          }
+        }
+      } else {
+        if (showPinned) {
+          item {
+            PinnedBookmarksBento(
+              pinnedBookmarks = pinnedBookmarks,
+              containerColor = extra.bentoCardAlt,
+              onNavigateUrl = onNavigateUrl,
+              onOpenBookmarks = onOpenBookmarks,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
+        }
+        if (showRecent) {
+          item {
+            RecentlyVisitedBento(
+              recentHistory = recentHistory,
+              onNavigateUrl = onNavigateUrl,
+              onOpenHistory = onOpenHistory,
+              modifier = Modifier.fillMaxWidth(),
+            )
           }
         }
       }
 
-      // 7. Recently Visited (standard only)
-      if (settings.showRecentlyVisited && recentHistory.isNotEmpty()) {
-        item {
-          BentoCard(
-            containerColor = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
-          ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Text(
-                text = "Recently Visited",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-              )
-              TextButton(onClick = onOpenHistory) { Text("History") }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              recentHistory.take(4).forEach { entry ->
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier =
-                    Modifier.fillMaxWidth()
-                      .clip(MaterialTheme.shapes.small)
-                      .clickable { onNavigateUrl(entry.url) }
-                      .padding(vertical = 8.dp, horizontal = 6.dp),
-                ) {
-                  Icon(
-                    imageVector = Icons.Default.History,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                  )
-                  Spacer(modifier = Modifier.width(10.dp))
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                      text = entry.title,
-                      style = MaterialTheme.typography.bodyMedium,
-                      fontWeight = FontWeight.Medium,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                      text = entry.domain,
-                      style = MaterialTheme.typography.labelSmall,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      maxLines = 1,
-                    )
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-
-      item { Spacer(modifier = Modifier.height(12.dp)) }
+      item { Spacer(modifier = Modifier.height(JoySpacing.MD)) }
     }
   }
 
@@ -610,6 +613,122 @@ fun HomeScreen(
 }
 
 @Composable
+private fun PinnedBookmarksBento(
+  pinnedBookmarks: List<BookmarkEntity>,
+  containerColor: androidx.compose.ui.graphics.Color,
+  onNavigateUrl: (String) -> Unit,
+  onOpenBookmarks: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  BentoCard(
+    containerColor = containerColor,
+    modifier = modifier,
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Text(
+        text = "Pinned Bookmarks",
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.weight(1f),
+      )
+      TextButton(onClick = onOpenBookmarks) { Text("See all") }
+    }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(JoySpacing.SM)) {
+      items(pinnedBookmarks.take(8), key = { it.id }) { bm ->
+        Surface(
+          shape = RoundedCornerShape(JoyRadius.SmallButton),
+          color = MaterialTheme.colorScheme.surface,
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+          modifier = Modifier.clickable { onNavigateUrl(bm.url) },
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Bookmark,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = bm.title,
+              style = MaterialTheme.typography.labelLarge,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.widthIn(max = 130.dp),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun RecentlyVisitedBento(
+  recentHistory: List<HistoryEntity>,
+  onNavigateUrl: (String) -> Unit,
+  onOpenHistory: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  BentoCard(
+    containerColor = MaterialTheme.colorScheme.surface,
+    modifier = modifier,
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Text(
+        text = "Recently Visited",
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.weight(1f),
+      )
+      TextButton(onClick = onOpenHistory) { Text("History") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      recentHistory.take(4).forEach { entry ->
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(RoundedCornerShape(JoyRadius.SmallButton))
+              .clickable { onNavigateUrl(entry.url) }
+              .padding(vertical = 8.dp, horizontal = 6.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Default.History,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(10.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = entry.title,
+              style = MaterialTheme.typography.bodyMedium,
+              fontWeight = FontWeight.Medium,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = entry.domain,
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
 private fun QuickActionPill(
   icon: ImageVector,
   label: String,
@@ -617,7 +736,7 @@ private fun QuickActionPill(
   testTag: String,
 ) {
   Surface(
-    shape = RoundedCornerShape(20.dp),
+    shape = RoundedCornerShape(JoyRadius.SearchBar),
     color = MaterialTheme.colorScheme.surface,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
     modifier = Modifier.clickable(onClick = onClick).testTag(testTag),

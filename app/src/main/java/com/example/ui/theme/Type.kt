@@ -39,6 +39,13 @@ fun joyTypography(fontScaleMultiplier: Float = 1.0f): Typography {
         fontSize = (15 * scale).sp,
         lineHeight = (20 * scale).sp,
       ),
+    titleSmall =
+      TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = (13.5 * scale).sp,
+        lineHeight = (18 * scale).sp,
+      ),
     bodyLarge =
       TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -52,6 +59,13 @@ fun joyTypography(fontScaleMultiplier: Float = 1.0f): Typography {
         fontWeight = FontWeight.Normal,
         fontSize = (13.5 * scale).sp,
         lineHeight = (19 * scale).sp,
+      ),
+    bodySmall =
+      TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = (12 * scale).sp,
+        lineHeight = (17 * scale).sp,
       ),
     labelLarge =
       TextStyle(

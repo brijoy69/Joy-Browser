@@ -1,0 +1,54 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/joy-core",
+  "crates/joy-security",
+  "crates/joy-network",
+  "crates/joy-download",
+  "crates/joy-storage",
+  "crates/joy-tabs",
+  "crates/joy-performance",
+  "crates/joy-diagnostics",
+  "crates/joy-devtools",
+  "crates/joy-firebase",
+  "crates/joy-ffi",
+]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Brijoy Software"]
+
+[workspace.dependencies]
+serde = { version = "1.0.215", features = ["derive"] }
+serde_json = "1.0.133"
+thiserror = "2.0.9"
+sha2 = "0.10.8"
+jni = "0.21.1"
+
+joy-core = { path = "crates/joy-core" }
+joy-security = { path = "crates/joy-security" }
+joy-network = { path = "crates/joy-network" }
+joy-download = { path = "crates/joy-download" }
+joy-storage = { path = "crates/joy-storage" }
+joy-tabs = { path = "crates/joy-tabs" }
+joy-performance = { path = "crates/joy-performance" }
+joy-diagnostics = { path = "crates/joy-diagnostics" }
+joy-devtools = { path = "crates/joy-devtools" }
+joy-firebase = { path = "crates/joy-firebase" }
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "warn"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "unwind"
+debug = 1
+strip = "none"

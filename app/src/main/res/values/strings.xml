@@ -26,4 +26,7 @@
     <string name="close_private_dialog_body">All private cookies, cache, local storage, and session data will be permanently erased.</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close_all">Close All</string>
+    <!-- Firebase Crashlytics build ID fallbacks -->
+    <string name="com.google.firebase.crashlytics.mapping_file_id">none</string>
+    <string name="com.crashlytics.android.build_id">none</string>
 </resources>

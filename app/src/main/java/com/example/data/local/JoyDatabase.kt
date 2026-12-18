@@ -16,7 +16,7 @@ import com.example.data.model.ShortcutEntity
     ShortcutEntity::class,
     DownloadEntity::class,
   ],
-  version = 2,
+  version = 4,
   exportSchema = false,
 )
 abstract class JoyDatabase : RoomDatabase() {
@@ -28,6 +28,22 @@ abstract class JoyDatabase : RoomDatabase() {
   companion object {
     @Volatile private var INSTANCE: JoyDatabase? = null
 
+    private val MIGRATION_2_3 =
+      object : androidx.room.migration.Migration(2, 3) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+          db.execSQL("ALTER TABLE bookmarks ADD COLUMN isReadingList INTEGER NOT NULL DEFAULT 0")
+          db.execSQL("ALTER TABLE bookmarks ADD COLUMN isRead INTEGER NOT NULL DEFAULT 0")
+        }
+      }
+
+    private val MIGRATION_3_4 =
+      object : androidx.room.migration.Migration(3, 4) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+          db.execSQL("ALTER TABLE downloads ADD COLUMN sha256Hash TEXT NOT NULL DEFAULT ''")
+          db.execSQL("ALTER TABLE downloads ADD COLUMN safetyStatusLabel TEXT NOT NULL DEFAULT ''")
+        }
+      }
+
     fun getInstance(context: Context): JoyDatabase {
       return INSTANCE
         ?: synchronized(this) {
@@ -37,6 +53,7 @@ abstract class JoyDatabase : RoomDatabase() {
                 JoyDatabase::class.java,
                 "joy_browser.db",
               )
+              .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
               .fallbackToDestructiveMigration()
               .build()
               .also { INSTANCE = it }
